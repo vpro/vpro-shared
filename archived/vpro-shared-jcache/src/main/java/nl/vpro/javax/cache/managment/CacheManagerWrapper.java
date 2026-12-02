@@ -23,6 +23,6 @@ public class CacheManagerWrapper implements CacheManagerWrapperMXBean {
             cache.removeAll();
             cleared.add(cacheName);
         }
-        return "Cleared " + String.join(", ", cleared);
+        return "Cleared:\n" + String.join("\n", cleared);
     }
 }
