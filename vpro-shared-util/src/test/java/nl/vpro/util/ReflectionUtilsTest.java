@@ -166,4 +166,16 @@ class ReflectionUtilsTest {
         assertThat(a.getList()).containsExactly("foo", "bar");
     }
 
+
+    static class WithProtected {
+        protected String secret() {
+            return "s3cret";
+        }
+    }
+
+    @Test
+    void callProtected() throws Exception {
+        String result = ReflectionUtils.callProtected(new WithProtected(), WithProtected.class, "secret");
+        assertThat(result).isEqualTo("s3cret");
+    }
 }

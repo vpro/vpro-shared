@@ -49,16 +49,17 @@ public class ScrollableResultsIterator<T> implements CloseableIterator<T> {
     protected void findNext() {
         if (hasNext == null) {
             hasNext = scrollableResults.next();
-            if (hasNext) {
-                while(true) {
-                    try {
-                        next = adapter.apply(scrollableResults);
-                        break;
-                    } catch (Exception e) {
-                        log.warn(e.getMessage(), e);
-                    }
+            while (hasNext) {
+                try {
+                    next = adapter.apply(scrollableResults);
+                    break;
+                } catch (Exception e) {
+                    // skip this row, and try the next one
+                    log.warn(e.getMessage(), e);
+                    hasNext = scrollableResults.next();
                 }
-            } else {
+            }
+            if (!hasNext) {
                 try {
                     close();
                 } catch (Exception e) {

@@ -106,7 +106,7 @@ public abstract class AbstractSchemaController<M extends BiFunction<String, Sche
         response.setHeader("Cache-Control", "public, max-age=86400");
         long ifModifiedSince = request.getDateHeader("If-Modified-Since");
         Date fileDate = DateUtils.round(new Date(file.lastModified()), Calendar.SECOND);
-        if (ifModifiedSince > fileDate.getTime()) {
+        if (ifModifiedSince >= fileDate.getTime()) {
             response.setContentType(contentType);
             response.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
             response.setDateHeader("Last-Modified", fileDate.getTime());

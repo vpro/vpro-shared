@@ -388,5 +388,19 @@ class TextUtilTest {
              .map(Arguments::of);
     }
 
-}
 
+    @Test
+    void isValidXmlText() {
+        assertThat(TextUtil.isValidXmlText("hello")).isTrue();
+        assertThat(TextUtil.isValidXmlText("tab\tnewline\n\u00e9 \uD83D\uDE00")).isTrue();
+        assertThat(TextUtil.isValidXmlText("a\u0001b")).isFalse();
+        assertThat(TextUtil.isValidXmlText("\uFFFE")).isFalse();
+    }
+
+    @Test
+    void normalizeWhiteSpacePreserveNewlinesCollapsesBlankLines() {
+        assertThat(normalizeWhiteSpacePreserveNewlines("a\n\n\n\nb")).isEqualTo("a\n\nb");
+        assertThat(normalizeWhiteSpacePreserveNewlines("a\r\n\r\n\r\nb")).isEqualTo("a\n\nb");
+        assertThat(normalizeWhiteSpacePreserveNewlines("a\n\nb")).isEqualTo("a\n\nb");
+    }
+}

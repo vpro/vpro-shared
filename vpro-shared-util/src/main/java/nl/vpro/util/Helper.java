@@ -100,6 +100,7 @@ public class Helper {
             for (T v : values) {
                 if (v != null) {
                     result = v;
+                    break;
                 }
             }
         }
@@ -120,6 +121,7 @@ public class Helper {
             for (T v : values) {
                 if (v != null) {
                     result = v;
+                    break;
                 }
             }
         }
@@ -283,6 +285,8 @@ public class Helper {
         int result = 0;
         if (o1 != null && o2 != null) {
             result = o1.compareTo(o2);
+        } else if (o1 == null && o2 == null) {
+            result = 0;
         } else if (o1 == null) {
             result = -1;
         } else if (o2 == null) {

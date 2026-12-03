@@ -373,7 +373,7 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
                 post.setOptions(requestOptions);
                 post.setEntity(entity);
                 if (! scrollContext.isNegative()) {
-                    post.addParameter(SCROLL, scrollContext.toMinutes() + "m");
+                    post.addParameter(SCROLL, scrollContext.toMillis() + "ms");
                 }
                 post.addParameter(VERSION, String.valueOf(this.requestVersion));
                 if (routing != null && !routing.isEmpty()) {
@@ -435,7 +435,7 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
                 Request post;
                 if (jsonRequests) {
                     ObjectNode scrollRequest = Jackson3Mapper.INSTANCE.writer().createObjectNode();
-                    scrollRequest.put(SCROLL, scrollContext.toMinutes() + "m");
+                    scrollRequest.put(SCROLL, scrollContext.toMillis() + "ms");
                     scrollRequest.put(SCROLL_ID, scrollId);
 
                     post = new Request(POST, Paths.SCROLL);
@@ -445,7 +445,7 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
                 } else {
                     post = new Request(POST, Paths.SCROLL);
                     post.setOptions(requestOptions);
-                    post.addParameter(SCROLL, scrollContext.toMinutes() + "m");
+                    post.addParameter(SCROLL, scrollContext.toMillis() + "ms");
                     post.setEntity(new NStringEntity(scrollId, ContentType.TEXT_PLAIN));
                 }
 

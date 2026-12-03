@@ -173,4 +173,10 @@ class Jackson3MapperTest {
         assertThat(Jackson3Mapper.INSTANCE.writer().writeValueAsString(a)).isEqualTo("{\"integer\":2}");
     }
 
+
+    @Test
+    void prettyPublisherIsIndented() {
+        assertThat(Jackson3Mapper.PRETTY_PUBLISHER.writer().writeValueAsString(Map.of("a", 1))).contains("\n");
+        assertThat(Jackson3Mapper.PUBLISHER.writer().writeValueAsString(Map.of("a", 1))).doesNotContain("\n");
+    }
 }

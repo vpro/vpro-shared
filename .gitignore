@@ -5,7 +5,11 @@ target
 */*.iml
 *.iml
 */.jqwik-database
+*/jqwik-database
+
 
 # I use  to do mvn dependency:tree > dep
 **/dep
 
+*/job.env
+job.env

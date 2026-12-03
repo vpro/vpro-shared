@@ -204,7 +204,7 @@ public final class ThreadPools {
             Duration busy =  Duration.between(i, Instant.now());
             Duration wait = duration.minus(busy);
             try {
-                if (!executor.executor().awaitTermination(Math.min(100, wait.toMillis()), TimeUnit.MILLISECONDS)) {
+                if (!executor.executor().awaitTermination(Math.max(100, wait.toMillis()), TimeUnit.MILLISECONDS)) {
                     log.warning("%s executor did not terminate within %s ".formatted(executor.name(), duration));
                 } else {
                     log.info("%s executor terminated cleanly".formatted(executor.name()));
