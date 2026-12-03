@@ -58,7 +58,7 @@ public class Jackson3Mapper {
     public static final Jackson3Mapper PRETTY_STRICT = buildPrettyStrictInstance();
     public static final Jackson3Mapper PRETTY = buildPrettyInstance();
     public static final Jackson3Mapper PUBLISHER = buildPublisherInstance();
-    public static final Jackson3Mapper PRETTY_PUBLISHER = buildPublisherInstance();
+    public static final Jackson3Mapper PRETTY_PUBLISHER = buildPrettyPublisherInstance();
     public static final Jackson3Mapper BACKWARDS_PUBLISHER = buildBackwardsPublisherInstance();
 
     public static final Jackson3Mapper MODEL = buildModelInstance();

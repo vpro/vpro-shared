@@ -476,7 +476,7 @@ public class ReflectionUtils {
 
     @SuppressWarnings("unchecked")
     public static <T> T callProtected(Object o, Class<?> clazz, String method) throws NoSuchMethodException, InvocationTargetException, IllegalAccessException {
-        Method   m = clazz.getDeclaredMethod("getPredictionsForXml");
+        Method   m = clazz.getDeclaredMethod(method);
         m.setAccessible(true);
         T t = (T) m.invoke(o);
         return t;

@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.io.InputStream;
 import java.net.URL;
 import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
@@ -256,7 +257,7 @@ public abstract class AbstractApiClient implements AbstractApiClientMXBean, Auto
         this.classLoader = classLoader == null ? Thread.currentThread().getContextClassLoader() : classLoader;
         this.userAgent = userAgent == null ? getUserAgent(getClass().getSimpleName(), getVersion("vpro.shared.version", this.classLoader)) : userAgent;
         log.info("Using class loader {}, user agent {}", this.classLoader, this.userAgent);
-        this.registerMBean = registerMBean == null || this.registerMBean;
+        this.registerMBean = registerMBean == null || registerMBean;
         if (this.registerMBean) {
             registerBean();
         }
@@ -289,11 +290,13 @@ public abstract class AbstractApiClient implements AbstractApiClientMXBean, Auto
     protected String getVersion(String prop, ClassLoader loader) {
         final Properties properties = new Properties();
         try {
-            URL resource = loader.getResource("/maven.properties");
+            URL resource = loader.getResource("maven.properties");
             if (resource == null) {
                 log.warn("No maven.properties found");
             } else {
-                properties.load(resource.openStream());
+                try (InputStream in = resource.openStream()) {
+                    properties.load(in);
+                }
             }
         } catch (Exception e) {
             log.warn(e.getClass() + " " + e.getMessage());
@@ -653,7 +656,6 @@ public abstract class AbstractApiClient implements AbstractApiClientMXBean, Auto
 
         if (!Objects.equals(this.connectionInPoolTTL, parsed)) {
             this.connectionInPoolTTL = parsed;
-            clientHttpEngine = null;
             invalidate();
         }
     }
@@ -668,7 +670,6 @@ public abstract class AbstractApiClient implements AbstractApiClientMXBean, Auto
         Duration parsed = TimeUtils.parseDuration(validateAfterInactivityAsString).orElse(null);
         if (!Objects.equals(this.validateAfterInactivity, parsed)) {
             this.validateAfterInactivity = parsed;
-            clientHttpEngine = null;
             invalidate();
         }
     }

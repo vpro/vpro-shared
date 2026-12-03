@@ -197,7 +197,7 @@ public class TextUtil {
         }
     }
 
-    public static final Pattern VALID_XML = Pattern.compile("[^\\x09\\x0A\\x0D\\x20-\\xD7FF\\xE000-\\xFFFD\\x10000-x10FFFF]*");
+    public static final Pattern VALID_XML = Pattern.compile("[\\x09\\x0A\\x0D\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]*");
 
     /**
      * Removes characters that are not permitted in XML text content.
@@ -279,7 +279,7 @@ public class TextUtil {
             return null;
         }
         return input.trim()
-            .replaceAll("\\r{3,}", "\n\n")
+            .replaceAll("(\\r?\n){3,}", "\n\n")
             // space, line tabulation, tab, formfeed,cariage return
             .replaceAll("[ \\t\\x0B\\f]+", " ")
             ;

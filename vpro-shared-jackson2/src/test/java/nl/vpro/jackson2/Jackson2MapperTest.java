@@ -118,6 +118,9 @@ public class Jackson2MapperTest {
         assertThat(Jackson2Mapper.getInstance().writeValueAsString(a)).isEqualTo("{\"integer\":2}");
     }
 
-
-
+    @Test
+    public void prettyPublisherIsIndented() throws JsonProcessingException {
+        assertThat(Jackson2Mapper.PRETTY_PUBLISHER.writeValueAsString(java.util.Map.of("a", 1))).contains("\n");
+        assertThat(Jackson2Mapper.PUBLISHER.writeValueAsString(java.util.Map.of("a", 1))).doesNotContain("\n");
+    }
 }

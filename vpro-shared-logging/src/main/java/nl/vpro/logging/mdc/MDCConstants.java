@@ -36,7 +36,7 @@ public class MDCConstants {
         // If Yes, store it as 'currentUser'.
         String currentUser = MDC.get(USER_NAME);
         // and store, as requested 'onBehalfOf' but post fix it with the current user if there was one
-        MDC.put(ON_BEHALF_OF, StringUtils.isEmpty(currentUser) ? user  : (":" + user));
+        MDC.put(ON_BEHALF_OF, StringUtils.isEmpty(currentUser) ? user : (user + ":" + currentUser));
 
     }
 }

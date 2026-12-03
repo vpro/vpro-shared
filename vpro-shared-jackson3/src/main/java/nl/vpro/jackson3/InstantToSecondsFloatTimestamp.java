@@ -3,6 +3,7 @@ package nl.vpro.jackson3;
 import tools.jackson.core.*;
 import tools.jackson.databind.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
@@ -22,7 +23,7 @@ public class InstantToSecondsFloatTimestamp {
             if (value == null) {
                 jgen.writeNull();
             } else {
-                jgen.writeNumber(value.toEpochMilli() / 1000f);
+                jgen.writeNumber(BigDecimal.valueOf(value.toEpochMilli(), 3));
             }
         }
     }
@@ -33,7 +34,7 @@ public class InstantToSecondsFloatTimestamp {
         @Override
         public Instant deserialize(JsonParser jp, DeserializationContext ctxt) {
             try {
-                return Instant.ofEpochMilli((long) Float.parseFloat(jp.getValueAsString()) * 1000);
+                return Instant.ofEpochMilli((long) (Double.parseDouble(jp.getValueAsString()) * 1000));
             } catch ( Exception e) {
                 try {
                     String s = jp.getValueAsString();

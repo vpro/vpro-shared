@@ -1,6 +1,7 @@
 package nl.vpro.jackson2;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeParseException;
@@ -26,7 +27,7 @@ public class InstantToSecondsFloatTimestamp {
             if (value == null) {
                 jgen.writeNull();
             } else {
-                jgen.writeNumber(value.toEpochMilli() / 1000f);
+                jgen.writeNumber(BigDecimal.valueOf(value.toEpochMilli(), 3));
             }
         }
     }
@@ -38,8 +39,8 @@ public class InstantToSecondsFloatTimestamp {
         @Override
         public Instant deserialize(JsonParser jp, DeserializationContext ctxt) throws IOException, JsonProcessingException {
             try {
-                return Instant.ofEpochMilli((long) Float.parseFloat(jp.getValueAsString()) * 1000);
-            } catch (JsonParseException jpe) {
+                return Instant.ofEpochMilli((long) (Double.parseDouble(jp.getValueAsString()) * 1000));
+            } catch (NumberFormatException | JsonParseException e) {
                 try {
                     String s = jp.getValueAsString();
                     if (s == null) {

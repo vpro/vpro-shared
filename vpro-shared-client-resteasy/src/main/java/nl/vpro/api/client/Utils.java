@@ -23,7 +23,7 @@ public class Utils {
     public static String methodCall(Method method, Object[] args) {
         StringBuilder pathBuilder = new StringBuilder();
         {
-            Path classPath = method.getClass().getAnnotation(Path.class);
+            Path classPath = method.getDeclaringClass().getAnnotation(Path.class);
             if ( classPath != null) {
                 pathBuilder.append(classPath.value());
             }

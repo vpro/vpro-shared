@@ -74,7 +74,7 @@ public class Jackson2Mapper extends ObjectMapper {
     @Deprecated
     public static final Jackson2Mapper PUBLISHER = getPublisherInstance();
     @Deprecated
-    public static final Jackson2Mapper PRETTY_PUBLISHER = getPublisherInstance();
+    public static final Jackson2Mapper PRETTY_PUBLISHER = getPrettyPublisherInstance();
     @Deprecated
     public static final Jackson2Mapper BACKWARDS_PUBLISHER = getBackwardsPublisherInstance();
 

@@ -323,7 +323,7 @@ public class MeterRegistryConfiguration {
                 .description("The maximum number threads waiting for the same object")
                 .register(registry);
 
-            Gauge.builder("locks.maxDepth", JMX_INSTANCE, ObjectLockerAdmin::getMaxConcurrency)
+            Gauge.builder("locks.maxDepth", JMX_INSTANCE, ObjectLockerAdmin::getMaxDepth)
                 .description("The maximum number of locked objects in the same thread")
                 .register(registry);
 
@@ -338,13 +338,13 @@ public class MeterRegistryConfiguration {
                         split[1].split(","),
                         split[2],
                         Arrays.copyOfRange(split, 3, split.length));
-                    boolean implicit = binder.getCommandExecutor().getBinary().get() == null;
                     if (binder.getCommandExecutor().getBinary().get() == null) {
+                        boolean implicit = monitoringProperties.getMeterGaugeScript() == null;
                         log.atLevel(implicit ? DEBUG : WARN)
-                            .log("No binary found for {}", binder.getCommandExecutor().getBinary().get());
+                            .log("No binary found for {}", l);
                         if (implicit) {
                             // No binary found, just implicitly requested, so don't even bind then.
-                            return;
+                            continue;
                         }
                     }
                     binder.bindTo(registry);
@@ -425,7 +425,7 @@ public class MeterRegistryConfiguration {
 
     private void warn(String warn, Level level){
         log.atLevel(level).log(warn);
-        if (level.compareTo(WARN) >= 0) {
+        if (level.toInt() >= WARN.toInt()) {
             warnings.add(warn);
         }
     }
