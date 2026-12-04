@@ -48,7 +48,8 @@ public interface ElasticSearchIteratorInterface<T> extends CountedIterator<T>, E
     // Override for JMX
     @Override
     default Date getStartDate() {
-        return Date.from(getStart());
+        Instant start = getStart();
+        return start == null ? null : Date.from(start);
     }
 
     @Override

@@ -3,6 +3,7 @@ package nl.vpro.elasticsearch.highlevel;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
+import java.io.IOException;
 import java.util.function.Consumer;
 
 import jakarta.inject.Inject;
@@ -56,6 +57,37 @@ public class HighLevelClientFactory  implements ESClientFactory  {
             throw new IllegalStateException();
         }
         return new RestHighLevelClient(builder);
+    }
+
+    /**
+     * Closes the cached high level client (it has its own low level client, built from the low level factory's builder),
+     * and invalidates the low level factory, so a next call creates a new client with the current settings.
+     */
+    @Override
+    public String invalidate() {
+        closeHighLevelClient();
+        return lowLevelFactory.invalidate();
+    }
+
+    @Override
+    public void close() {
+        closeHighLevelClient();
+        lowLevelFactory.close();
+    }
+
+    private void closeHighLevelClient() {
+        final RestHighLevelClient toClose;
+        synchronized (this) {
+            toClose = client;
+            client = null;
+        }
+        if (toClose != null) {
+            try {
+                toClose.close();
+            } catch (IOException e) {
+                log.warn(e.getMessage(), e);
+            }
+        }
     }
 
     @Override

@@ -5,6 +5,7 @@ import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -18,6 +19,8 @@ import org.apache.lucene.search.TotalHits;
 
 import org.elasticsearch.action.search.*;
 import org.elasticsearch.client.*;
+import org.elasticsearch.ElasticsearchException;
+import org.elasticsearch.common.bytes.BytesReference;
 import org.elasticsearch.common.unit.TimeValue;
 import org.elasticsearch.search.*;
 import org.elasticsearch.search.builder.SearchSourceBuilder;
@@ -180,7 +183,7 @@ public class HighLevelElasticSearchIterator<T> implements ElasticSearchIteratorI
         return searchHit -> {
             try {
                 return LENIENT
-                    .readValue(searchHit.getSourceRef().toBytesRef().bytes, clazz);
+                    .readValue(BytesReference.toBytes(searchHit.getSourceRef()), clazz);
             } catch (Exception e) {
                 log.warn("{}: {}", searchHit, e.getMessage());
                 return null;
@@ -261,6 +264,9 @@ public class HighLevelElasticSearchIterator<T> implements ElasticSearchIteratorI
 
     @Override
     public float getFraction() {
+        if (start == null) {
+            return 0f;
+        }
         long total = Duration.between(start, Instant.now()).toMillis();
         long es = duration.toMillis();
         return (float) es / total;
@@ -327,13 +333,18 @@ public class HighLevelElasticSearchIterator<T> implements ElasticSearchIteratorI
                 readResponse();
                 i = 0;
                 hasNext = hits.getHits().length > 0;
-            } catch(ResponseException re) {
-                log.warn(re.getMessage());
+            } catch (IOException | ElasticsearchException e) {
+                // E.g. the scroll context expired (RestHighLevelClient throws ElasticsearchStatusException for that), or a 5xx.
+                // Don't just stop: callers would think the iteration was complete, while it was not.
+                log.warn("nextBatch:{}:{}", e.getClass().getName(), e.getMessage());
                 hits = null;
                 hasNext = false;
-            } catch (IOException ioe) {
-                log.error(ioe.getMessage());
-                throw new RuntimeException("For request " + searchSourceBuilder.toString() + ":" + ioe.getMessage(), ioe);
+                needsNext = false;
+                close();
+                if (e instanceof IOException ioe) {
+                    throw new UncheckedIOException("For request " + searchSourceBuilder + " (after " + count + " results): " + ioe.getMessage(), ioe);
+                }
+                throw (ElasticsearchException) e;
             }
         } else {
             log.warn("No scroll id found, so not possible to scroll next batch");
@@ -408,11 +419,9 @@ public class HighLevelElasticSearchIterator<T> implements ElasticSearchIteratorI
 
                 if (clearScrollResponse.isSucceeded()) {
                     log.debug("Deleted {} {}", scrollId, clearScrollResponse);
-                    SCROLL_IDS.remove(scrollId);
                 } else {
                     log.warn("Something wrong deleting scroll id {} {}", scrollId, clearScrollResponse);
                 }
-                scrollId = null;
             } catch (ResponseException re) {
                 if (re.getResponse().getStatusLine().getStatusCode() == 404) {
                     log.debug("Not found to delete");
@@ -422,6 +431,10 @@ public class HighLevelElasticSearchIterator<T> implements ElasticSearchIteratorI
                 EntityUtils.consumeQuietly(re.getResponse().getEntity());
             } catch (Exception e) {
                 log.warn(e.getMessage());
+            } finally {
+                // whatever happened, we're not going to use it anymore. It will expire anyway.
+                SCROLL_IDS.remove(scrollId);
+                scrollId = null;
             }
         } else {
             log.debug("no need to close");
