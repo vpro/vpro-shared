@@ -4,10 +4,14 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.Duration;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.elasticsearch.client.Request;
 import org.elasticsearch.client.RestClient;
 import org.junit.jupiter.api.*;
 import org.meeuw.collections.MaxOffsetIterator;
@@ -15,9 +19,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import nl.vpro.elasticsearch.Constants;
 import nl.vpro.elasticsearch.CreateIndex;
+import nl.vpro.elasticsearch.ElasticSearchIteratorInterface;
 import nl.vpro.test.opensearch.ElasticsearchContainer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.meeuw.functional.Optionals.boxed;
 
 /**
@@ -167,6 +173,77 @@ class ElasticSearchIteratorContainerTest {
             }
         }
         assertThat(count.get()).isEqualTo(2);
+    }
+
+    @Test
+    void scrollContextBelowOneMinute() {
+        // used to be sent as '0m', so the scroll context expired immediately, and the iteration silently stopped after the first batch
+        try (ElasticSearchIterator<JsonNode> i = ElasticSearchIterator
+            .sourcesBuilder(client)
+            .scrollContext(Duration.ofSeconds(30))
+            .build()
+        ) {
+            ObjectNode search = i.prepareSearch(index);
+            search.put("size", 100);
+            AtomicLong count = new AtomicLong(0);
+            i.forEachRemaining((node) -> count.incrementAndGet());
+            assertThat(count.get()).isEqualTo(numberOfObjects);
+        }
+    }
+
+    @Test
+    void lostScrollContextThrows() throws IOException {
+        try (ElasticSearchIterator<JsonNode> i = ElasticSearchIterator
+            .sourcesBuilder(client)
+            .build()
+        ) {
+            ObjectNode search = i.prepareSearch(index);
+            search.put("size", 100);
+            AtomicLong count = new AtomicLong(0);
+            for (int j = 0; j < 150; j++) {
+                i.next();
+                count.incrementAndGet();
+            }
+            // as if it expired
+            client.performRequest(new Request("DELETE", "/_search/scroll/_all"));
+
+            assertThatThrownBy(() -> i.forEachRemaining((node) -> count.incrementAndGet()))
+                .isInstanceOf(UncheckedIOException.class);
+            assertThat(count.get()).isEqualTo(200);
+            assertThat(i.hasNext()).isFalse();
+        }
+    }
+
+    @Test
+    void withoutScrollContext() {
+        try (ElasticSearchIterator<JsonNode> i = ElasticSearchIterator
+            .sourcesBuilder(client)
+            .scrollContext(Duration.ofSeconds(-1))
+            .build()
+        ) {
+            ObjectNode search = i.prepareSearch(index);
+            search.put("size", 100);
+            // only allowed without scroll
+            search.put("track_total_hits", 10);
+            AtomicLong count = new AtomicLong(0);
+            i.forEachRemaining((node) -> count.incrementAndGet());
+            // no scrolling, so just the first batch
+            assertThat(count.get()).isEqualTo(100);
+            assertThat(i.getTotalSize()).hasValue(10);
+            assertThat(i.getSizeQualifier()).hasValue(ElasticSearchIteratorInterface.TotalRelation.GREATER_THAN_OR_EQUAL_TO);
+        }
+    }
+
+    @Test
+    void fractionBeforeStart() {
+        try (ElasticSearchIterator<JsonNode> i = ElasticSearchIterator
+            .sourcesBuilder(client)
+            .build()
+        ) {
+            i.prepareSearch(index);
+            assertThat(i.getFraction()).isZero();
+            assertThat(i.getStartDate()).isNull();
+        }
     }
 
 }

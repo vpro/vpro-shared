@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.function.Function;
 
 import org.elasticsearch.client.RestHighLevelClient;
+import org.elasticsearch.common.bytes.BytesReference;
 import org.elasticsearch.common.xcontent.*;
 import org.elasticsearch.search.builder.SearchSourceBuilder;
 import org.meeuw.math.windowed.WindowedEventRate;
@@ -71,7 +72,7 @@ public class ExtendedElasticSearchIterator<T> extends ElasticSearchIterator<T> {
     @Override
     protected boolean firstBatch() {
         if (searchSourceBuilder != null) {
-            byte[] json =  XContentHelper.toXContent(searchSourceBuilder, XContentType.JSON, ToXContent.EMPTY_PARAMS, false).toBytesRef().bytes;
+            byte[] json = BytesReference.toBytes(XContentHelper.toXContent(searchSourceBuilder, XContentType.JSON, ToXContent.EMPTY_PARAMS, false));
             ObjectNode jsonNode = (ObjectNode) Jackson3Mapper.getLenientInstance().reader().readTree(json);
             request = jsonNode;
         }

@@ -8,6 +8,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -336,6 +337,9 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
 
     @Override
     public float getFraction() {
+        if (start == null) {
+            return 0f;
+        }
         long total = Duration.between(start, Instant.now()).toMillis();
         long es = duration.toMillis();
         return (float) es / total;
@@ -398,7 +402,9 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
         if (hits == null) {
             readResponse();
         }
-        String newScrollId = response.get(_SCROLL_ID).asString();
+        // no _scroll_id if no scroll context was requested (negative scrollContext)
+        final JsonNode scrollIdNode = response.get(_SCROLL_ID);
+        final String newScrollId = scrollIdNode == null || scrollIdNode.isNull() ? null : scrollIdNode.asString();
         if (newScrollId != null) {
             log.debug("Scroll id {} -> {}", scrollId, newScrollId);
             scrollId = newScrollId;
@@ -473,16 +479,18 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
                 readResponse();
                 i = 0;
                 hasNext = !hits.get(HITS).isEmpty();
-            } catch(ResponseException re) {
-                log.warn("nextBatch:{}:{}", re.getClass().getName(), re.getMessage());
+            } catch (IOException ioe) {
+                // E.g. a ResponseException because the scroll context expired (consumer slower than scrollContext), or a 5xx.
+                // Don't just stop: callers would think the iteration was complete, while it was not.
+                log.warn("nextBatch:{}:{}", ioe.getClass().getName(), ioe.getMessage());
                 hits = null;
                 hasNext = false;
-            } catch (IOException ioe) {
-                log.error(ioe.getMessage());
-                throw new RuntimeException("For request " + request.toString() + ":" + ioe.getMessage(), ioe);
+                needsNext = false;
+                close();
+                throw new UncheckedIOException("For request " + request + " (after " + count + " results): " + ioe.getMessage(), ioe);
             }
         } else {
-            log.warn("No scroll id found, so not possible to scroll next batch");
+            log.atLevel(scrollContext.isNegative() ? DEBUG : WARN).log("No scroll id found, so not possible to scroll next batch");
             hasNext = false;
         }
     }
@@ -526,10 +534,12 @@ public class ElasticSearchIterator<T>  implements ElasticSearchIteratorInterface
             JsonNode total  = hits.get("total");
             if (total.has("relation")) {
                 String relation = total.get("relation").asString();
-                //noinspection SwitchStatementWithTooFewBranches
                 switch (relation) {
                     case "eq":
                         this.totalRelation = TotalRelation.EQUAL_TO;
+                        break;
+                    case "gte":
+                        this.totalRelation = TotalRelation.GREATER_THAN_OR_EQUAL_TO;
                         break;
                     default:
                         log.info("Unrecognized {}", relation);

@@ -59,7 +59,13 @@ public class ClientElasticSearchFactory implements AsyncESClientFactory, ClientE
     private Duration connectTimeout = Duration.ofSeconds(5);
     private Duration maxRetryTimeout = Duration.ofSeconds(60);
     private RestClientBuilder clientBuilder;
-    private RestClient client;
+    private volatile RestClient client;
+    /**
+     * The check of {@link #client}, shared by all callers of {@link #clientAsync(String, Consumer)}. Guarded by {@code this}.
+     */
+    @lombok.Getter(lombok.AccessLevel.NONE)
+    @lombok.Setter(lombok.AccessLevel.NONE)
+    private CompletableFuture<RestClient> checkedClient;
     private boolean registerMBean = true;
     private boolean ignoreSSL = false;
 
@@ -93,10 +99,7 @@ public class ClientElasticSearchFactory implements AsyncESClientFactory, ClientE
     @Override
     public String invalidate() {
         String keys = clients.keySet().toString();
-        clients.clear();
-        shutdown();
-        clientBuilder = null;
-        client = null;
+        closeClient(true);
         return "Cleared " + keys;
     }
 
@@ -112,39 +115,79 @@ public class ClientElasticSearchFactory implements AsyncESClientFactory, ClientE
             logName = "NULL";
         }
         final SimpleLogger l = slf4j(LoggerFactory.getLogger(logName));
+        final boolean[] created = {false};
         final CompletableFuture<RestClient> future = clients.computeIfAbsent(logName, (ln) -> {
-            CompletableFuture<RestClient> result = createAndCheckClient(l);
-            result.thenAccept(callback);
-            return result;
+            created[0] = true;
+            return checkedClient(l);
         });
+        if (created[0]) {
+            future.thenAccept(callback);
+        }
         return future;
     }
 
-    private CompletableFuture<RestClient> createAndCheckClient(SimpleLogger l) {
-        if (createClientIfNeeded()) {
-            CompletableFuture<RestClient> future = new CompletableFuture<>();
-            HttpHost[] hosts = getHttpHosts();
-            IndexHelper.getClusterName(l, client)
-                .whenComplete((foundClusterName, exception) -> {
-                    if (exception != null) {
-                        future.completeExceptionally(exception);
-                    }
-                    if (clusterName != null && !clusterName.equals(foundClusterName)) {
-                        future.completeExceptionally(
-                            new WrongCluster(Arrays.toString(hosts) + ": Connected to wrong cluster ('" + foundClusterName + "' != '" + clusterName + "')"));
-                        return;
-                    }
-                    future.complete(client);
-                    if (foundClusterName == null) {
-                        l.info("No cluster name found");
-                    } else {
-                        l.info("Connected to cluster '{}'", foundClusterName);
-                    }
+    /**
+     * Returns the future for the current client, creating the client (and checking it, e.g. on cluster name) if needed. All callers share
+     * this future, so nobody gets the client before the check is complete. If the check fails, the client is discarded (see
+     * {@link #discard(CompletableFuture, RestClient)}), so that a next call creates and checks a new one.
+     */
+    private synchronized CompletableFuture<RestClient> checkedClient(SimpleLogger l) {
+        if (checkedClient == null || client == null) {
+            createClientBuilderIfNeeded();
+            final RestClient created = clientBuilder.build();
+            log.info("Created {}", created);
+            client = created;
+            final CompletableFuture<RestClient> check = check(l, created);
+            checkedClient = check;
+            // async: it may be completed already, and we are inside computeIfAbsent and holding the lock now
+            check.whenCompleteAsync((c, e) -> {
+                if (e != null) {
+                    discard(check, created);
+                }
+            });
+        }
+        return checkedClient;
+    }
 
-                });
-            return future;
-        } else {
-            return CompletableFuture.completedFuture(client);
+    private CompletableFuture<RestClient> check(SimpleLogger l, RestClient client) {
+        final CompletableFuture<RestClient> future = new CompletableFuture<>();
+        final HttpHost[] hosts = getHttpHosts();
+        IndexHelper.getClusterName(l, client)
+            .whenComplete((foundClusterName, exception) -> {
+                if (exception != null) {
+                    future.completeExceptionally(exception);
+                    return;
+                }
+                if (clusterName != null && !clusterName.equals(foundClusterName)) {
+                    future.completeExceptionally(
+                        new WrongCluster(Arrays.toString(hosts) + ": Connected to wrong cluster ('" + foundClusterName + "' != '" + clusterName + "')"));
+                    return;
+                }
+                future.complete(client);
+                if (foundClusterName == null) {
+                    l.info("No cluster name found");
+                } else {
+                    l.info("Connected to cluster '{}'", foundClusterName);
+                }
+            });
+        return future;
+    }
+
+    /**
+     * A failed check (wrong cluster, cluster not (yet) available, ...) must not be cached: forget about the client, so a next call can try again.
+     */
+    private void discard(CompletableFuture<RestClient> failedCheck, RestClient failedClient) {
+        synchronized (this) {
+            if (checkedClient == failedCheck) {
+                checkedClient = null;
+                client = null;
+            }
+        }
+        clients.values().removeIf(f -> f == failedCheck);
+        try {
+            failedClient.close();
+        } catch (IOException e) {
+            log.warn(e.getMessage(), e);
         }
     }
 
@@ -173,19 +216,6 @@ public class ClientElasticSearchFactory implements AsyncESClientFactory, ClientE
 
             log.info("Created {}: {}", Arrays.asList(hosts), clientBuilder);
             return true;
-        } else {
-            return false;
-        }
-    }
-
-    private boolean createClientIfNeeded() {
-        if (client == null) {
-            synchronized (this) {
-                createClientBuilderIfNeeded();
-                client = clientBuilder.build();
-                log.info("Created {}", client);
-                return true;
-            }
         } else {
             return false;
         }
@@ -274,14 +304,31 @@ public class ClientElasticSearchFactory implements AsyncESClientFactory, ClientE
         invalidate();
     }
 
+    /**
+     * Closes the current client. The cached futures are cleared too, so a next call will create (and check) a new client.
+     */
     public void shutdown() {
-        if (client != null) {
+        closeClient(false);
+    }
+
+    private void closeClient(boolean resetBuilder) {
+        final RestClient toClose;
+        synchronized (this) {
+            toClose = client;
+            client = null;
+            checkedClient = null;
+            if (resetBuilder) {
+                clientBuilder = null;
+            }
+        }
+        // Not while holding the lock: clientAsync may be inside computeIfAbsent, waiting for it in checkedClient.
+        clients.clear();
+        if (toClose != null) {
             try {
-                client.close();
+                toClose.close();
             } catch (IOException e) {
                 log.error(e.getMessage(), e);
             }
-            client = null;
         }
     }
 
