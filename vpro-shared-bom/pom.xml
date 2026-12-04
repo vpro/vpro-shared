@@ -79,7 +79,7 @@
       <dependency>
         <groupId>nl.vpro.shared</groupId>
         <artifactId>vpro-shared-elasticsearch-high-level-client</artifactId>
-        <version>5.19.0</version>
+        <version>${project.version}</version>
       </dependency>
 
       <dependency>
