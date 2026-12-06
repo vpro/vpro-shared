@@ -34,7 +34,7 @@ class MBeans2Test {
 
 
     @Test
-    void multiLine() {
+    public void multiLine() {
         try (CaptureStringFromLogger capture =  CaptureStringFromLogger.info()) {
             String result  = MBeans2.returnMultilineString(log, (logging) -> {
                 capture.associateWithCurrentThread();
@@ -49,7 +49,7 @@ class MBeans2Test {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
 
-    void multiLineCapture(boolean currentThreadOnly) {
+    public void multiLineCapture(boolean currentThreadOnly) {
         try (CaptureStringFromLogger capture =  CaptureStringFromLogger.infoAllThreads()) {
 
             String result = MBeans2.returnMultilineString("test",
@@ -73,28 +73,33 @@ class MBeans2Test {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void multiLineCaptureTimeout(boolean currentThreadOnly) throws InterruptedException {
+    public void multiLineCaptureTimeout(boolean currentThreadOnly) throws InterruptedException {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
         try (CaptureStringFromLogger capture =  CaptureStringFromLogger.infoAllThreads()) {
-            CountDownLatch release = new CountDownLatch(1);
-            CountDownLatch finished = new CountDownLatch(1);
-            String result;
             try {
-                result = MBeans2.returnMultilineString("test",
+                String result = MBeans2.returnMultilineString("test",
                     Duration.ofMillis(10),
                     currentThreadOnly,
                     () -> {
-                        log.info("foo bar!");
-                        release.await();
-                        log.info("pietje puk");
-                        finished.countDown();
+                        try {
+                            log.info("foo bar!");
+                            started.countDown();
+                            release.await();
+                            log.info("pietje puk");
+                        } finally {
+                            finished.countDown();
+                        }
                     });
+                assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+                assertThat(result).isIn(
+                    "\n...\nstill busy. Please check logs",
+                    "foo bar!\n...\nstill busy. Please check logs");
             } finally {
                 release.countDown();
+                assertThat(finished.await(10, TimeUnit.SECONDS)).isTrue();
             }
-            assertThat(result).isIn(
-                "\n...\nstill busy. Please check logs",
-                "foo bar!\n...\nstill busy. Please check logs");
-            assertThat(finished.await(1, TimeUnit.MINUTES)).isTrue();
             assertThat(capture.get()).endsWith("""
                 foo bar!
                 pietje puk
