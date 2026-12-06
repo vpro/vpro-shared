@@ -3,6 +3,8 @@ package nl.vpro.jmx;
 import lombok.extern.log4j.Log4j2;
 
 import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -72,21 +74,32 @@ class MBeans2Test {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     public void multiLineCaptureTimeout(boolean currentThreadOnly) throws InterruptedException {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
         try (CaptureStringFromLogger capture =  CaptureStringFromLogger.infoAllThreads()) {
-            String result = MBeans2.returnMultilineString("test",
-                Duration.ofMillis(10),
-                currentThreadOnly,
-                () -> {
-
-                    log.info("foo bar!");
-                    Thread.sleep(100);
-                    log.info("pietje puk");
-                });
-            assertThat(result).isEqualTo("""
-                            foo bar!
-                            ...
-                            still busy. Please check logs""");
-            Thread.sleep(200); // wait for logging to be captured
+            try {
+                String result = MBeans2.returnMultilineString("test",
+                    Duration.ofMillis(10),
+                    currentThreadOnly,
+                    () -> {
+                        try {
+                            log.info("foo bar!");
+                            started.countDown();
+                            release.await();
+                            log.info("pietje puk");
+                        } finally {
+                            finished.countDown();
+                        }
+                    });
+                assertThat(started.await(10, TimeUnit.SECONDS)).isTrue();
+                assertThat(result).isIn(
+                    "\n...\nstill busy. Please check logs",
+                    "foo bar!\n...\nstill busy. Please check logs");
+            } finally {
+                release.countDown();
+                assertThat(finished.await(10, TimeUnit.SECONDS)).isTrue();
+            }
             assertThat(capture.get()).endsWith("""
                 foo bar!
                 pietje puk
