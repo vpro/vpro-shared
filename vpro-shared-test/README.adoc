@@ -85,7 +85,9 @@ All are in link:src/main/java/nl/vpro/test/jupiter/[`nl.vpro.test.jupiter`].
 
 === LoggingAssert
 
-link:src/main/java/nl/vpro/test/jupiter/LoggingAssert.java[`@LoggingAssert`] asserts how many warnings and errors a test logs. By default it expects none.
+link:src/main/java/nl/vpro/test/jupiter/LoggingAssert.java[`@LoggingAssert`] asserts how many warnings and errors a test logs. By default it expects none. A `CaptureListFromLogger` parameter receives all events by default; use `level = Level.WARN` (or another `nl.vpro.logging.simple.Level`) to limit captured events. Warning and error assertions remain filtered independently.
+
+Use link:src/main/java/nl/vpro/test/jupiter/LoggingCapture.java[`@LoggingCapture`] when only log capture is needed, without assertions.
 
 [source, java]
 ----

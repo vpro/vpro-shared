@@ -1,5 +1,6 @@
 package nl.vpro.test.jupiter;
 
+import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.util.*;
 import java.util.function.Predicate;
@@ -12,13 +13,14 @@ import org.junit.jupiter.api.extension.*;
 import org.junit.platform.commons.support.AnnotationSupport;
 
 import nl.vpro.logging.log4j2.CaptureListFromLogger;
+import nl.vpro.logging.simple.Log4j2SimpleLogger;
 
 /**
- * JUnit Jupiter extension implementing {@link LoggingAssert}. Normally there is no need to register it explicitly, since {@link LoggingAssert} is meta-annotated with it.
+ * JUnit Jupiter extension implementing {@link LoggingAssert} and {@link LoggingCapture}. Normally there is no need to register it explicitly, since both annotations are meta-annotated with it.
  * <p>
- * The test method can also declare a parameter of type {@link CaptureListFromLogger}, to inspect the captured events. This capture contains events of level {@code WARN} and higher. Calling {@link CaptureListFromLogger#clear()} on it also resets what is asserted afterward.
+ * The test method can also declare a parameter of type {@link CaptureListFromLogger}, to inspect the captured events. By default, this capture contains all events. Calling {@link CaptureListFromLogger#clear()} on it also resets what is asserted afterward.
  * <p>
- * If the extension is registered explicitly (with {@code @ExtendWith(LoggingAssertExtension.class)}) without {@link LoggingAssert}, the parameter can still be injected, but nothing is asserted.
+ * {@link LoggingCapture} can be used when the parameter should be injected without assertions.
  *
  * @author Michiel Meeuwissen
  * @since 5.20
@@ -34,7 +36,7 @@ public class LoggingAssertExtension implements BeforeTestExecutionCallback, Afte
 
     @Override
     public void beforeTestExecution(ExtensionContext context) {
-        if (findAnnotation(context).isPresent()) {
+        if (findLoggingAssert(context).isPresent() || findLoggingCapture(context).isPresent()) {
             getOrCreate(context);
         }
     }
@@ -49,7 +51,7 @@ public class LoggingAssertExtension implements BeforeTestExecutionCallback, Afte
         try (capture) {
             events = capture.allEvents();
         }
-        Optional<LoggingAssert> config = findAnnotation(context);
+        Optional<LoggingAssert> config = findLoggingAssert(context);
         if (config.isEmpty() || context.getExecutionException().isPresent()) {
             // nothing to assert, or test failed already (don't obscure that)
             return;
@@ -74,8 +76,9 @@ public class LoggingAssertExtension implements BeforeTestExecutionCallback, Afte
     }
 
     private static Capture getOrCreate(ExtensionContext context) {
-        Optional<LoggingAssert> config = findAnnotation(context);
-        return context.getStore(NAMESPACE).computeIfAbsent(CAPTURE, k -> new Capture(config.orElse(null)), Capture.class);
+        Optional<LoggingAssert> loggingAssert = findLoggingAssert(context);
+        Optional<LoggingCapture> loggingCapture = findLoggingCapture(context);
+        return context.getStore(NAMESPACE).computeIfAbsent(CAPTURE, k -> new Capture(loggingAssert.orElse(null), loggingCapture.orElse(null)), Capture.class);
     }
 
     private static void check(StringBuilder failures, String name, int expected, List<LogEvent> events, Predicate<LogEvent> predicate) {
@@ -99,15 +102,23 @@ public class LoggingAssertExtension implements BeforeTestExecutionCallback, Afte
             + (event.getThrown() == null ? "" : " (" + event.getThrown() + ")");
     }
 
+    private static Optional<LoggingAssert> findLoggingAssert(ExtensionContext context) {
+        return findAnnotation(context, LoggingAssert.class);
+    }
+
+    private static Optional<LoggingCapture> findLoggingCapture(ExtensionContext context) {
+        return findAnnotation(context, LoggingCapture.class);
+    }
+
     /**
-     * Finds the closest {@link LoggingAssert}: on the method, on the class, or on an enclosing class (for {@code @Nested} tests).
+     * Finds the closest annotation of the requested type: on the method, on the class, or on an enclosing class (for {@code @Nested} tests).
      */
-    private static Optional<LoggingAssert> findAnnotation(ExtensionContext context) {
+    private static <A extends Annotation> Optional<A> findAnnotation(ExtensionContext context, Class<A> annotationType) {
         ExtensionContext current = context;
         while (current != null) {
             Optional<AnnotatedElement> element = current.getElement();
             if (element.isPresent()) {
-                Optional<LoggingAssert> found = AnnotationSupport.findAnnotation(element.get(), LoggingAssert.class);
+                Optional<A> found = AnnotationSupport.findAnnotation(element.get(), annotationType);
                 if (found.isPresent()) {
                     return found;
                 }
@@ -124,15 +135,21 @@ public class LoggingAssertExtension implements BeforeTestExecutionCallback, Afte
         private final List<LogEvent> rejected = Collections.synchronizedList(new ArrayList<>());
         private final CaptureListFromLogger capture;
 
-        Capture(LoggingAssert config) {
+        Capture(LoggingAssert loggingAssert, LoggingCapture loggingCapture) {
+            Level level = loggingAssert == null
+                ? Log4j2SimpleLogger.toLevel(loggingCapture == null ? nl.vpro.logging.simple.Level.TRACE : loggingCapture.level())
+                : Log4j2SimpleLogger.toLevel(loggingAssert.level());
+            boolean currentThreadOnly = loggingAssert == null
+                ? loggingCapture == null || loggingCapture.currentThreadOnly()
+                : loggingAssert.currentThreadOnly();
             CaptureListFromLogger.Builder builder = CaptureListFromLogger.builder()
-                .level(Level.WARN)
-                .currentThreadOnly(config == null || config.currentThreadOnly());
-            if (config != null && config.failFast()) {
+                .level(level)
+                .currentThreadOnly(currentThreadOnly);
+            if (loggingAssert != null && loggingAssert.failFast()) {
                 // The predicate is called by the capturing appender, which doesn't ignore exceptions, so this makes the log call itself fail
                 builder.predicate(event -> {
-                    failFast(event, "warnings", config.warnings(), WARNING);
-                    failFast(event, "errors", config.errors(), ERROR);
+                    failFast(event, "warnings", loggingAssert.warnings(), WARNING);
+                    failFast(event, "errors", loggingAssert.errors(), ERROR);
                     return true;
                 });
             }

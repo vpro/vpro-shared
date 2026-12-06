@@ -5,10 +5,10 @@ import lombok.extern.log4j.Log4j2;
 import org.apache.logging.log4j.core.appender.AppenderLoggingException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.platform.testkit.engine.EngineTestKit;
 
 import nl.vpro.logging.log4j2.CaptureListFromLogger;
+import nl.vpro.logging.simple.Level;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.platform.engine.discovery.DiscoverySelectors.selectClass;
@@ -129,14 +129,19 @@ class LoggingAssertExtensionTest {
         void inspect(CaptureListFromLogger capture) {
             log.info("info");
             log.warn("a warning");
-            assertThat(capture.getEvents()).hasSize(1);
-            assertThat(capture.getEvents().get(0).getMessage().getFormattedMessage()).isEqualTo("a warning");
+            var events = capture.getEvents().stream()
+                .filter(e -> e.getLoggerName().endsWith("ParameterCases"))
+                .toList();
+            assertThat(events).hasSize(2);
+            assertThat(events).extracting(e -> e.getMessage().getFormattedMessage())
+                .containsExactly("info", "a warning");
         }
 
         @Test
+        @LoggingAssert(level = Level.WARN)
         void clearResets(CaptureListFromLogger capture) {
             log.warn("an expected warning");
-            assertThat(capture.getEvents()).hasSize(1);
+            assertThat(capture.getEvents()).filteredOn(e -> e.getLoggerName().endsWith("ParameterCases")).hasSize(1);
             capture.clear();
         }
 
@@ -147,12 +152,12 @@ class LoggingAssertExtensionTest {
     }
 
     @Log4j2
-    @ExtendWith(LoggingAssertExtension.class)
+    @LoggingCapture
     static class ParameterWithoutAnnotation {
         @Test
         void noAssertions(CaptureListFromLogger capture) {
             log.error("an error");
-            assertThat(capture.getEvents()).hasSize(1);
+            assertThat(capture.getEvents()).filteredOn(e -> e.getLoggerName().endsWith("ParameterWithoutAnnotation")).hasSize(1);
         }
     }
 
@@ -207,7 +212,8 @@ class LoggingAssertExtensionTest {
 
     @Test
     void annotationIsMetaAnnotated() {
-        assertThat(LoggingAssert.class.getAnnotation(org.junit.jupiter.api.extension.ExtendWith.class).value())
+        assertThat(LoggingAssert.class.getAnnotation(LoggingCapture.class)).isNotNull();
+        assertThat(LoggingCapture.class.getAnnotation(org.junit.jupiter.api.extension.ExtendWith.class).value())
             .containsExactly(LoggingAssertExtension.class);
     }
 }
