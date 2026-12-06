@@ -20,6 +20,7 @@ import static org.junit.platform.testkit.engine.TestExecutionResultConditions.me
 
 class LoggingAssertExtensionTest {
 
+    @SuppressWarnings("JUnitMalformedDeclaration")
     @Test
     void unannotatedParameterIsCaptured(CaptureListFromLogger capture) {
         LogManager.getLogger(LoggingAssertExtensionTest.class).info("unannotated");
@@ -55,6 +56,7 @@ class LoggingAssertExtensionTest {
             .haveExactly(1, event(test("fails"), finishedWithFailure(instanceOf(IllegalStateException.class))));
     }
 
+    @SuppressWarnings("NewClassNamingConvention")
     @Log4j2
     @LoggingAssert
     static class Cases {
@@ -108,6 +110,7 @@ class LoggingAssertExtensionTest {
         }
     }
 
+    @SuppressWarnings("NewClassNamingConvention")
     @Log4j2
     @LoggingAssert
     static class FailingCase {
@@ -130,6 +133,7 @@ class LoggingAssertExtensionTest {
                 message(m -> m.contains("Expected 0 warnings, but 1 were logged")))));
     }
 
+    @SuppressWarnings("NewClassNamingConvention")
     @Log4j2
     @LoggingAssert
     static class ParameterCases {
@@ -160,6 +164,7 @@ class LoggingAssertExtensionTest {
         }
     }
 
+    @SuppressWarnings("NewClassNamingConvention")
     @Log4j2
     @LoggingCapture
     static class ParameterWithoutAnnotation {
@@ -186,6 +191,7 @@ class LoggingAssertExtensionTest {
                 message(m -> m.contains("Expected 0 errors, but 1 were logged") && m.contains("an error")))));
     }
 
+    @SuppressWarnings("NewClassNamingConvention")
     @Log4j2
     @LoggingAssert(failFast = true)
     static class FailFastCases {
