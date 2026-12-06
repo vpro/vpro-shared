@@ -57,20 +57,32 @@ If a module receives very few, if any, updates, it may be moved to link:archived
 | java 21 (released in sep. 2023), spring 7, hibernate 7, all json produced by jackson 3. Java 21 is required on `main` since June 2026.
 | 2026?
 
+| 5.21
+| Asynchronous request metering, improved logging assertions and capture, and Elasticsearch fixes; web and Elasticsearch modules are built again
+| December 2026 (planned)
+
 | 5.20
-| java 27 compatibility, only actively maintained modules are built and released
+| Java 27 compatibility, fewer modules built and released, native-memory monitoring and configurable publishing
 | November 2026
 
 | 5.19
-| nullness annotations migrated from checker framework to jspecify, jakarta persistence 3.2
+| Nullness annotations migrated from Checker Framework to JSpecify, jakarta persistence 3.2 and dependency cleanup
 | October 2026
 
 | 5.18
-| modules that never get updates moved to link:archived[archived]
+| Modules that never get updates moved to link:archived[archived], plus stream and utility improvements
 | September 2026
 
+| 5.17
+| Service-loader authentication, finer-grained monitoring authentication and access logging
+| July 2026
+
+| 5.16
+| File-size parsing and more robust logging and utility behavior
+| June 2026
+
 | 5.15
-| vpro-shared-log4j2 moved to a separate repository, checker framework 4
+| vpro-shared-log4j2 moved to a separate repository, Checker Framework 4, improved monitoring and virtual-thread support, and extended Jackson test utilities
 | April 2026
 
 | 5.14
@@ -131,4 +143,3 @@ If a module receives very few, if any, updates, it may be moved to link:archived
 | 2008 - 2018
 
 |===
-
