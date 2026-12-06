@@ -46,49 +46,93 @@ Release builds will be provided via https://central.sonatype.com/search?q=g%3Anl
 |===
 |Major |remarks |
 
-| 0/1.x
-| lived at subversion @ vpro
-| 2008 - 2018
+| 6.x >
+| java 21 (released in sep. 2023), spring 7, hibernate 7, all json produced by jackson 3. Java 21 is required on `main` since June 2026.
+| 2026?
 
-| 2.x
-| First version at github, java 8
-| september 2018
+| 5.21
+| Asynchronous request metering, improved logging assertions and capture, and Elasticsearch fixes; web and Elasticsearch modules are built again
+| December 2026 (planned)
 
-| 3.x
-| java 11
-| november 2022
+| 5.20
+| Java 27 compatibility, fewer modules built and released, native-memory monitoring and configurable publishing
+| November 2026
 
-| 4.x
-| java 17
-| june 2023
+| 5.19
+| Nullness annotations migrated from Checker Framework to JSpecify, jakarta persistence 3.2 and dependency cleanup
+| October 2026
+
+| 5.18
+| Modules that never get updates moved to link:archived[archived], plus stream and utility improvements
+| September 2026
+
+| 5.17
+| Service-loader authentication, finer-grained monitoring authentication and access logging
+| July 2026
+
+| 5.16
+| File-size parsing and more robust logging and utility behavior
+| June 2026
+
+| 5.15
+| vpro-shared-log4j2 moved to a separate repository, Checker Framework 4, improved monitoring and virtual-thread support, and extended Jackson test utilities
+| April 2026
+
+| 5.14
+| Support for Jackson3
+| January 2026
+
+| 5.13
+| testcontainers 2
+| November 2025
+
+| 5.12
+| junit 6, resteasy 7
+| October 2025
+
+| 5.11
+| jakarta validation 3.1, hibernate validator 9
+| August 2025
+
+| 5.10
+| new module link:vpro-shared-mediainfo[vpro-shared-mediainfo]
+| June 2025
+
+| 5.7
+| manage endpoints as web-fragment, support for `.well-known/security.txt`, spring security optional
+| March 2025
+
+| 5.4
+| spring 6.2, dropped long deprecated classes (and the dependency on commons-configuration)
+| January 2025
+
+| 5.1
+| hibernate orm 6, hibernate search 7
+| May 2024
+
+| 5.x
+| javax -> jakarta. All 5.x releases still require only java 17. Since June 2026 (5.17 and later), 5.x is maintained on the `REL-5` branch.
+| February 2024
 
 | 4.3-SNAPHOT
 | This is the branch for javax compatiblity. From this minor release can/will be made. Possible it can be merged to 4.4 if needed
   This would be done manually, since release branches are normally made from main
 | February 2024
 
+| 4.x
+| java 17
+| june 2023
 
-| 5.x
-| javax -> jakarta
-| February 2024
+| 3.x
+| java 11
+| november 2022
 
-| 5.1
-| hibernate orm 6, hibernate search 7
-| May 2024
+| 2.x
+| First version at github, java 8
+| september 2018
 
-| 5.4
-|
-| January 2025
-
-| 5.14
-| Support for Jackson3
-| January 2026
-
-
-| 6.x >
-| java 21 (released in sep. 2023)
-| 2026?
-
+| 0/1.x
+| lived at subversion @ vpro
+| 2008 - 2018
 
 |===
-
