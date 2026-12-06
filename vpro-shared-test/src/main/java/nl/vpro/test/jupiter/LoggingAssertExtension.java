@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.LogEvent;
+import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.extension.*;
 import org.junit.platform.commons.support.AnnotationSupport;
 
@@ -16,7 +17,7 @@ import nl.vpro.logging.log4j2.CaptureListFromLogger;
 import nl.vpro.logging.simple.Log4j2SimpleLogger;
 
 /**
- * JUnit Jupiter extension implementing {@link LoggingAssert} and {@link LoggingCapture}. Normally there is no need to register it explicitly, since both annotations are meta-annotated with it.
+ * JUnit Jupiter extension implementing {@link LoggingAssert} and {@link LoggingCapture}. It is registered through JUnit Jupiter's service loader when extension autodetection is enabled; the annotations also register it explicitly as a fallback.
  * <p>
  * The test method can also declare a parameter of type {@link CaptureListFromLogger}, to inspect the captured events. By default, this capture contains all events. Calling {@link CaptureListFromLogger#clear()} on it also resets what is asserted afterward.
  * <p>
@@ -35,7 +36,7 @@ public class LoggingAssertExtension implements BeforeTestExecutionCallback, Afte
     private static final Predicate<LogEvent> ERROR = e -> e.getLevel().isMoreSpecificThan(Level.ERROR);
 
     @Override
-    public void beforeTestExecution(ExtensionContext context) {
+    public void beforeTestExecution(@NonNull ExtensionContext context) {
         if (findLoggingAssert(context).isPresent() || findLoggingCapture(context).isPresent()) {
             getOrCreate(context);
         }

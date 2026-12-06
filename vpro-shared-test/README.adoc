@@ -115,7 +115,7 @@ class MyTest {
 - If the test already fails, the logging is not checked, so the original failure stays visible.
 - Requires log4j2-core as the logging implementation (add `org.apache.logging.log4j:log4j-core` as a test dependency).
 
-The annotation registers link:src/main/java/nl/vpro/test/jupiter/LoggingAssertExtension.java[`LoggingAssertExtension`] itself. With only `@ExtendWith(LoggingAssertExtension.class)` the `CaptureListFromLogger` parameter is available, but nothing is asserted.
+`LoggingAssertExtension` is registered through JUnit Jupiter's service loader when Jupiter extension autodetection is enabled. A test method can then declare a `CaptureListFromLogger` parameter without an annotation; logging is captured with the defaults. Use `@LoggingCapture` to configure the capture level or thread scope, or `@LoggingAssert` to configure capture and assertions.
 
 === AbortOnException
 
