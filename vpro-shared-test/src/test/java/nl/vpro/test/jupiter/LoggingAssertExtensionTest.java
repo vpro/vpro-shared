@@ -2,6 +2,7 @@ package nl.vpro.test.jupiter;
 
 import lombok.extern.log4j.Log4j2;
 
+import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.appender.AppenderLoggingException;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,14 @@ import static org.junit.platform.testkit.engine.TestExecutionResultConditions.in
 import static org.junit.platform.testkit.engine.TestExecutionResultConditions.message;
 
 class LoggingAssertExtensionTest {
+
+    @Test
+    void unannotatedParameterIsCaptured(CaptureListFromLogger capture) {
+        LogManager.getLogger(LoggingAssertExtensionTest.class).info("unannotated");
+        assertThat(capture.getEvents()).filteredOn(e -> e.getLoggerName().equals(LoggingAssertExtensionTest.class.getName()))
+            .extracting(e -> e.getMessage().getFormattedMessage())
+            .contains("unannotated");
+    }
 
     @Test
     void cases() {
@@ -211,9 +220,7 @@ class LoggingAssertExtensionTest {
     }
 
     @Test
-    void annotationIsMetaAnnotated() {
+    void loggingAssertIncludesLoggingCapture() {
         assertThat(LoggingAssert.class.getAnnotation(LoggingCapture.class)).isNotNull();
-        assertThat(LoggingCapture.class.getAnnotation(org.junit.jupiter.api.extension.ExtendWith.class).value())
-            .containsExactly(LoggingAssertExtension.class);
     }
 }
