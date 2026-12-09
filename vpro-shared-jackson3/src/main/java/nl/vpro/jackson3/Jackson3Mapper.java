@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.*;
+import tools.jackson.databind.cfg.ConstructorDetector;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.introspect.AnnotationIntrospectorPair;
 import tools.jackson.databind.introspect.AnnotatedMember;
@@ -249,6 +250,9 @@ public class Jackson3Mapper {
         builder.mapperBuilder.filterProvider(FILTER_PROVIDER);
         // jackson 3 changed the defaults of these to true. Stay compatible with jackson 2 (and with clients): enums by name
         builder.mapperBuilder.disable(EnumFeature.READ_ENUMS_USING_TO_STRING, EnumFeature.WRITE_ENUMS_USING_TO_STRING);
+        // jackson 3 knows the parameter names, and would then use a constructor with only implicit (not annotated) parameters
+        // as properties based creator, even if there is a default constructor. Jackson 2 (without the parameter names module) never did that.
+        builder.mapperBuilder.constructorDetector(ConstructorDetector.DEFAULT.withAllowImplicitWithDefaultConstructor(false));
 
         AnnotationIntrospector introspector = new XmlValueAwareIntrospectorPair(
             new JacksonAnnotationIntrospector(),
