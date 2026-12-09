@@ -22,13 +22,13 @@
     </dependency>
 
     <dependency>
-      <groupId>nl.vpro.shared</groupId>
-      <artifactId>vpro-shared-test</artifactId>
-      <scope>test</scope>
+      <groupId>org.meeuw.util</groupId>
+      <artifactId>mihxil-collections</artifactId>
     </dependency>
     <dependency>
       <groupId>nl.vpro.shared</groupId>
-      <artifactId>vpro-shared-jackson2</artifactId>
+      <artifactId>vpro-shared-test</artifactId>
+      <scope>test</scope>
     </dependency>
     <dependency>
       <groupId>nl.vpro.shared</groupId>
