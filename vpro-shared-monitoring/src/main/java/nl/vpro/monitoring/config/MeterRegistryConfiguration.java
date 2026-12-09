@@ -24,8 +24,8 @@ import jakarta.annotation.PreDestroy;
 
 import org.apache.catalina.Manager;
 import org.hibernate.SessionFactory;
-import org.hibernate.stat.HibernateMetrics;
-import org.hibernate.stat.HibernateQueryMetrics;
+import org.hibernate.orm.micrometer.HibernateMetrics;
+import org.hibernate.orm.micrometer.HibernateQueryMetrics;
 import org.slf4j.event.Level;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,9 +38,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.jmx.export.annotation.ManagedOperation;
 
-import nl.vpro.monitoring.binder.JvmMaxDirectMemorySize;
-import nl.vpro.monitoring.binder.NativeMemoryMetrics;
-import nl.vpro.monitoring.binder.ScriptMeterBinder;
+import nl.vpro.monitoring.binder.*;
 import nl.vpro.util.locker.ObjectLocker;
 import nl.vpro.util.locker.ObjectLockerAdmin;
 
@@ -198,7 +196,7 @@ public class MeterRegistryConfiguration {
         if (isActive("meter hibernate", monitoringProperties.getMeterHibernate(), (active, m) -> m.size() >= 3 ? DEBUG : INFO, "org.hibernate.SessionFactory", "org.hibernate.stat.Statistics", "org.hibernate.stat.HibernateMetrics")) {
             final Optional<SessionFactory> sessionFactory = (Optional<SessionFactory>) getSessionFactory();
             if (sessionFactory.isPresent()) {
-                new HibernateMetrics(
+                new  HibernateMetrics(
                     sessionFactory.get(),
                     monitoringProperties.getMeterHibernateName(),
                     Tags.empty()
@@ -212,7 +210,7 @@ public class MeterRegistryConfiguration {
             final Optional<SessionFactory> sessionFactory = (Optional<SessionFactory>) getSessionFactory();
 
             if (sessionFactory.isPresent()) {
-                new HibernateQueryMetrics(sessionFactory.get(), monitoringProperties.getMeterHibernateName(), Tags.empty()).bindTo(registry);
+                new  HibernateQueryMetrics(sessionFactory.get(), monitoringProperties.getMeterHibernateName(), Tags.empty()).bindTo(registry);
             } else {
                 warn("No session factory to monitor (hibernate query)");
             }
