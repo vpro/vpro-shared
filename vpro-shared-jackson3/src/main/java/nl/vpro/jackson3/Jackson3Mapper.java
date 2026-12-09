@@ -14,12 +14,15 @@ import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.introspect.AnnotationIntrospectorPair;
 import tools.jackson.databind.introspect.JacksonAnnotationIntrospector;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ser.FilterProvider;
 import tools.jackson.databind.ser.PropertyFilter;
 import tools.jackson.databind.ser.std.SimpleFilterProvider;
 import tools.jackson.module.jakarta.xmlbind.JakartaXmlBindAnnotationIntrospector;
 
+import java.io.Serial;
 import java.lang.reflect.InvocationTargetException;
 import java.net.http.HttpResponse;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -50,7 +53,7 @@ import static tools.jackson.databind.SerializationFeature.INDENT_OUTPUT;
 @Slf4j
 public class Jackson3Mapper {
 
-    private static final SimpleFilterProvider FILTER_PROVIDER = new SimpleFilterProvider();
+    private static final SimpleFilterProvider FILTER_PROVIDER = new LiveFilterProvider();
 
     public static final Jackson3Mapper INSTANCE = Jackson3Mapper.builder("instance").build();
     public static final Jackson3Mapper LENIENT = buildLenientInstance();
@@ -242,6 +245,8 @@ public class Jackson3Mapper {
     public static void configureMapper(Jackson3Mapper.Builder builder, Predicate<JacksonModule> filter) {
 
         builder.mapperBuilder.filterProvider(FILTER_PROVIDER);
+        // jackson 3 changed the defaults of these to true. Stay compatible with jackson 2 (and with clients): enums by name
+        builder.mapperBuilder.disable(EnumFeature.READ_ENUMS_USING_TO_STRING, EnumFeature.WRITE_ENUMS_USING_TO_STRING);
 
         AnnotationIntrospector introspector = new AnnotationIntrospectorPair(
             new JacksonAnnotationIntrospector(),
@@ -396,5 +401,22 @@ public class Jackson3Mapper {
 
 
     }
-}
 
+    /**
+     * Jackson 3 takes a {@link FilterProvider#snapshot() snapshot} of the filter provider when a mapper is built. Filters that are {@link #addFilter(String, PropertyFilter) added} later
+     * (e.g. in a static initializer of a domain class) would then not be seen by the mappers that already exist. This provider is its own snapshot, so they are.
+     */
+    private static class LiveFilterProvider extends SimpleFilterProvider {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        LiveFilterProvider() {
+            super(new ConcurrentHashMap<>());
+        }
+
+        @Override
+        public SimpleFilterProvider snapshot() {
+            return this;
+        }
+    }
+}
