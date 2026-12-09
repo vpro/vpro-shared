@@ -12,6 +12,8 @@ import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.*;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.introspect.AnnotationIntrospectorPair;
+import tools.jackson.databind.introspect.AnnotatedMember;
+import tools.jackson.databind.cfg.MapperConfig;
 import tools.jackson.databind.introspect.JacksonAnnotationIntrospector;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.ser.FilterProvider;
@@ -248,7 +250,7 @@ public class Jackson3Mapper {
         // jackson 3 changed the defaults of these to true. Stay compatible with jackson 2 (and with clients): enums by name
         builder.mapperBuilder.disable(EnumFeature.READ_ENUMS_USING_TO_STRING, EnumFeature.WRITE_ENUMS_USING_TO_STRING);
 
-        AnnotationIntrospector introspector = new AnnotationIntrospectorPair(
+        AnnotationIntrospector introspector = new XmlValueAwareIntrospectorPair(
             new JacksonAnnotationIntrospector(),
             new JakartaXmlBindAnnotationIntrospector(false)
         );
@@ -372,6 +374,27 @@ public class Jackson3Mapper {
     }
 
 
+
+    /**
+     * In jackson 3 {@link JacksonAnnotationIntrospector#findImplicitPropertyName} returns the member's own name, so in a plain
+     * {@link AnnotationIntrospectorPair} the jaxb introspector is never asked, and an {@code @XmlValue} property would
+     * be named after its field (e.g. {@code text}) in stead of {@code value} (as it was in jackson 2).
+     * The jaxb introspector only gives an implicit name for {@code @XmlValue}, so let it go first for this.
+     */
+    static class XmlValueAwareIntrospectorPair extends AnnotationIntrospectorPair {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        XmlValueAwareIntrospectorPair(AnnotationIntrospector primary, AnnotationIntrospector secondary) {
+            super(primary, secondary);
+        }
+
+        @Override
+        public String findImplicitPropertyName(MapperConfig<?> config, AnnotatedMember member) {
+            String name = _secondary.findImplicitPropertyName(config, member);
+            return name != null ? name : _primary.findImplicitPropertyName(config, member);
+        }
+    }
 
     public static class Builder {
         private JsonMapper.Builder mapperBuilder = JsonMapper
