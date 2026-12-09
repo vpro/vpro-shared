@@ -193,7 +193,7 @@ public class MeterRegistryConfiguration {
         }
 
 
-        if (isActive("meter hibernate", monitoringProperties.getMeterHibernate(), (active, m) -> m.size() >= 3 ? DEBUG : INFO, "org.hibernate.SessionFactory", "org.hibernate.stat.Statistics", "org.hibernate.stat.HibernateMetrics")) {
+        if (isActive("meter hibernate", monitoringProperties.getMeterHibernate(), (active, m) -> m.size() >= 3 ? DEBUG : INFO, "org.hibernate.SessionFactory", "org.hibernate.stat.Statistics", "org.hibernate.orm.micrometer.HibernateMetrics")) {
             final Optional<SessionFactory> sessionFactory = (Optional<SessionFactory>) getSessionFactory();
             if (sessionFactory.isPresent()) {
                 new  HibernateMetrics(
@@ -206,7 +206,7 @@ public class MeterRegistryConfiguration {
                 warn("No session factory to monitor (hibernate)");
             }
         }
-        if (isActive("meter hibernate query", monitoringProperties.getMeterHibernateQuery(), (active, m) -> m.size() >= 2 ? DEBUG : INFO, "org.hibernate.SessionFactory", "org.hibernate.stat.HibernateQueryMetrics")) {
+        if (isActive("meter hibernate query", monitoringProperties.getMeterHibernateQuery(), (active, m) -> m.size() >= 2 ? DEBUG : INFO, "org.hibernate.SessionFactory", "org.hibernate.orm.micrometer.HibernateQueryMetrics")) {
             final Optional<SessionFactory> sessionFactory = (Optional<SessionFactory>) getSessionFactory();
 
             if (sessionFactory.isPresent()) {
