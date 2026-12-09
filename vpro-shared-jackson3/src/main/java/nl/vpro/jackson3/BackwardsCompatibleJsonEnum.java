@@ -40,7 +40,7 @@ public class BackwardsCompatibleJsonEnum {
                 try {
                     return Enum.valueOf(enumClass, jp.getValueAsString().toUpperCase());
                 } catch (IllegalArgumentException iaeu) {
-                    if (ctxt.getConfig().hasDeserializationFeatures(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL. getMask())) {
+                    if (ctxt.isEnabled(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)) {
                         return null;
                     } else {
                         throw iae;

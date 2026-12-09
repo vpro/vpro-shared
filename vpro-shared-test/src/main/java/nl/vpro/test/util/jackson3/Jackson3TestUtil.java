@@ -45,7 +45,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Slf4j
 public class Jackson3TestUtil {
 
-    private static final Jackson3Mapper JACKSON_3_MAPPER = Jackson3Mapper.PRETTY.withSourceInLocation();
+    private static final Jackson3Mapper JACKSON_3_MAPPER = Jackson3Mapper.PRETTY_STRICT.withSourceInLocation(); // like Jackson2TestUtil: forward view, and strict
 
     public static final ObjectReader READER = JACKSON_3_MAPPER.reader();
     public static final ObjectMapper MAPPER = JACKSON_3_MAPPER.mapper();
