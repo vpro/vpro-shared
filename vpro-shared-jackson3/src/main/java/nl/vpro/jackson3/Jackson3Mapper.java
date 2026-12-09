@@ -10,13 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.*;
-import tools.jackson.databind.cfg.ConstructorDetector;
-import tools.jackson.databind.cfg.EnumFeature;
-import tools.jackson.databind.introspect.AnnotationIntrospectorPair;
-import tools.jackson.databind.introspect.DefaultAccessorNamingStrategy;
-import tools.jackson.databind.introspect.AnnotatedMember;
-import tools.jackson.databind.cfg.MapperConfig;
-import tools.jackson.databind.introspect.JacksonAnnotationIntrospector;
+import tools.jackson.databind.cfg.*;
+import tools.jackson.databind.introspect.*;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.ser.FilterProvider;
 import tools.jackson.databind.ser.PropertyFilter;
@@ -39,7 +34,7 @@ import nl.vpro.util.LoggingInputStream;
 
 import static nl.vpro.logging.simple.Slf4jSimpleLogger.slf4j;
 import static tools.jackson.core.json.JsonReadFeature.*;
-import static tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES;
+import static tools.jackson.databind.DeserializationFeature.*;
 import static tools.jackson.databind.MapperFeature.*;
 import static tools.jackson.databind.SerializationFeature.INDENT_OUTPUT;
 
@@ -127,9 +122,12 @@ public class Jackson3Mapper {
     private static void lenient(JsonMapper.Builder builder)  {
         builder.enable(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL);
         builder.enable(ACCEPT_CASE_INSENSITIVE_ENUMS);
-        builder.disable(FAIL_ON_UNKNOWN_PROPERTIES);
         builder.enable(ALLOW_UNQUOTED_PROPERTY_NAMES);
         builder.enable(ALLOW_SINGLE_QUOTES);
+
+        builder.disable(FAIL_ON_UNKNOWN_PROPERTIES);
+        builder.disable(FAIL_ON_TRAILING_TOKENS);
+        builder.disable(FAIL_ON_IGNORED_PROPERTIES);
 
     }
     private static void strict(JsonMapper.Builder builder)  {
