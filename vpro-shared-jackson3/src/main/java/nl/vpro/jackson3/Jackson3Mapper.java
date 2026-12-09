@@ -390,6 +390,10 @@ public class Jackson3Mapper {
 
 
         public Jackson3Mapper build() {
+            // Make the views also the defaults of the mapper itself (like they were in jackson 2, where they were part of the mapper's config),
+            // so that users of #mapper() (e.g. the ObjectMapper based Jackson3TestUtil) get the same views as #writer() and #reader()
+            mapperBuilder.defaultSerializationView(serializationView == null ? Views.Normal.class : serializationView);
+            mapperBuilder.defaultDeserializationView(deserializationView == null ? Views.Normal.class : deserializationView);
             mapper(mapperBuilder.build());
             return _build();
         }
