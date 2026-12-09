@@ -28,10 +28,14 @@ public class URLUtils {
         final String fragment = hash < 0 ? "" : url.substring(hash);
 
         final StringBuilder result = new StringBuilder(base);
-        if (base.indexOf('?') < 0) {
+        final int question = base.indexOf('?');
+        if (question < 0) {
             result.append('?');
-        } else if (!base.endsWith("?") && !base.endsWith("&")) {
-            result.append('&');
+        } else {
+            final boolean emptyQuery = question == base.length() - 1; // a '?' later on is part of a parameter value
+            if (!emptyQuery && !base.endsWith("&")) {
+                result.append('&');
+            }
         }
         result.append(encodeQueryComponent(name));
         if (value != null) {
