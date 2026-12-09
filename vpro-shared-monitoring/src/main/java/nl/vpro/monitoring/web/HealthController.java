@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 
+import com.sun.management.HotSpotDiagnosticMXBean;
+
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
@@ -130,6 +132,16 @@ public class HealthController {
                                     Files.writeString(threadFile, builder.toString());
                                 } catch (IOException e) {
                                     log.warn(e.getMessage(), e);
+                                }
+                                // The above does not include virtual threads. If e.g. all carrier threads are occupied, that's exactly what's needed.
+                                // This dump includes all threads (also virtual ones, grouped by their executor), with complete stack traces, but no lock information.
+                                final Path allThreadsFile = Path.of(monitoringProperties.getDataDir(), "threads-" + now.toString().replace(':', '-') + "-all.json").toAbsolutePath();
+                                try {
+                                    ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class)
+                                        .dumpThreads(allThreadsFile.toString(), HotSpotDiagnosticMXBean.ThreadDumpFormat.JSON);
+                                    log.info("Dumped all threads, including virtual ones, to {}", allThreadsFile);
+                                } catch (IOException | RuntimeException e) {
+                                    log.warn("Could not dump all threads to {}: {}", allThreadsFile, e.getMessage(), e);
                                 }
 
                             }, "Dumping threads").start();
