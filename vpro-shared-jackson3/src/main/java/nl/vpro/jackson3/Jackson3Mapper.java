@@ -13,6 +13,7 @@ import tools.jackson.databind.*;
 import tools.jackson.databind.cfg.ConstructorDetector;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.introspect.AnnotationIntrospectorPair;
+import tools.jackson.databind.introspect.DefaultAccessorNamingStrategy;
 import tools.jackson.databind.introspect.AnnotatedMember;
 import tools.jackson.databind.cfg.MapperConfig;
 import tools.jackson.databind.introspect.JacksonAnnotationIntrospector;
@@ -253,6 +254,14 @@ public class Jackson3Mapper {
         // jackson 3 knows the parameter names, and would then use a constructor with only implicit (not annotated) parameters
         // as properties based creator, even if there is a default constructor. Jackson 2 (without the parameter names module) never did that.
         builder.mapperBuilder.constructorDetector(ConstructorDetector.DEFAULT.withAllowImplicitWithDefaultConstructor(false));
+        // jackson 3 by default doesn't recognize accessors like get_Foo/set_Foo or getfoo, which jackson 2 did (and we use e.g. get_Relations/set_Relations a lot)
+        builder.mapperBuilder.accessorNaming(new DefaultAccessorNamingStrategy.Provider().withFirstCharAcceptance(true, true));
+        // some more defaults that changed in jackson 3, restored to how they were in jackson 2
+        builder.mapperBuilder.enable(MapperFeature.USE_GETTERS_AS_SETTERS); // e.g. getters returning a live collection, without a setter
+        builder.mapperBuilder.disable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY); // declaration order (unless @JsonPropertyOrder)
+        builder.mapperBuilder.disable(MapperFeature.FIX_FIELD_NAME_UPPER_CASE_PREFIX);
+        builder.mapperBuilder.enable(MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS);
+        builder.mapperBuilder.disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
 
         AnnotationIntrospector introspector = new XmlValueAwareIntrospectorPair(
             new JacksonAnnotationIntrospector(),
