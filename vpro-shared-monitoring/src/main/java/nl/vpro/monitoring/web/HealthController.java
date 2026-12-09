@@ -8,6 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.lang.management.ThreadInfo;
+
+import javax.management.JMException;
+import javax.management.ObjectName;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.*;
@@ -130,6 +133,23 @@ public class HealthController {
                                     Files.writeString(threadFile, builder.toString());
                                 } catch (IOException e) {
                                     log.warn(e.getMessage(), e);
+                                }
+                                // The above does not include virtual threads. If e.g. all carrier threads are occupied, that's exactly what's needed.
+                                // This dump includes all threads (also virtual ones, grouped by their executor), with complete stack traces, but no lock information.
+                                final Path allThreadsFile = Path.of(monitoringProperties.getDataDir(), "threads-" + now.toString().replace(':', '-') + "-all.json").toAbsolutePath();
+                                try {
+                                    // Like 'jcmd <pid> Thread.dump_to_file -format=json <file>'. Via the DiagnosticCommand MBean rather than
+                                    // HotSpotDiagnosticMXBean#dumpThreads, because that only exists since java 21 (and we still compile for 17)
+                                    ManagementFactory.getPlatformMBeanServer().invoke(
+                                        new ObjectName("com.sun.management:type=DiagnosticCommand"),
+                                        "threadDumpToFile",
+                                        new Object[]{new String[]{"-format=json", allThreadsFile.toString()}},
+                                        new String[]{String[].class.getName()}
+                                    );
+                                    log.info("Dumped all threads, including virtual ones, to {}", allThreadsFile);
+                                } catch (JMException | RuntimeException e) {
+                                    // e.g. on java < 21, where Thread.dump_to_file does not exist
+                                    log.warn("Could not dump all threads to {}: {} {}", allThreadsFile, e.getClass().getName(), e.getMessage());
                                 }
 
                             }, "Dumping threads").start();
