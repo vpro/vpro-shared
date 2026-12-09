@@ -9,7 +9,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 
@@ -20,9 +19,7 @@ import org.hibernate.search.mapper.pojo.bridge.runtime.ValueBridgeFromIndexedVal
 import org.hibernate.search.mapper.pojo.bridge.runtime.ValueBridgeToIndexedValueContext;
 import org.hibernate.search.mapper.pojo.common.annotation.Param;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
-import nl.vpro.jackson2.Jackson2Mapper;
+import nl.vpro.jackson3.Jackson3Mapper;
 
 
 /**
@@ -39,7 +36,7 @@ public class JsonBridge<T> implements ValueBridge<T, String> {
 
     private Class<T> type;
 
-    private static final Jackson2Mapper mapper = Jackson2Mapper.getLenientInstance();
+    private static final Jackson3Mapper mapper = Jackson3Mapper.getLenientInstance();
 
 
     @Override
@@ -47,11 +44,7 @@ public class JsonBridge<T> implements ValueBridge<T, String> {
         if (stringValue == null) {
             return null;
         }
-        try {
-            return mapper.readValue(stringValue, type);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        return mapper.reader().forType(type).readValue(stringValue);
 
 
     }
@@ -66,43 +59,39 @@ public class JsonBridge<T> implements ValueBridge<T, String> {
         if (object == null) {
             return null;
         }
-        try {
-            String ret = mapper.writeValueAsString(object);
+        String ret = mapper.writer().writeValueAsString(object);
 
-            int len = ret.length();
-            if (len > MAX_LENGTH) {
-                if (object instanceof Collection<?> || object instanceof Object[]) {
+        int len = ret.length();
+        if (len > MAX_LENGTH) {
+            if (object instanceof Collection<?> || object instanceof Object[]) {
 
-                    Object[] array;
-                    if (object instanceof Object[]) {
-                        array = (Object[]) object;
-                    } else {
-                        array = ((Collection<?>) object).toArray(i -> new Object[((Collection<?>) object).size()]);
-                    }
-                    int originalSize = array.length;
-                    int size = array.length;
-                    while (len > MAX_LENGTH && array.length > 0) {
-                        array = Arrays.copyOfRange(array, 0, --size);
-                        ret = mapper.writeValueAsString(array);
-                        len = ret.length();
-                    }
-                    if (size == 0) {
-                        log.warn("Cannot store JSON representation of object type {}: even first item in array already too large (maxlength = " + MAX_LENGTH + ")", object.getClass().getName());
-                        return "[]";
-                    } else {
-                        log.warn("Truncated JSON representation of object type {}: {} -> {} ", object.getClass().getName(), originalSize, size);
-                    }
+                Object[] array;
+                if (object instanceof Object[]) {
+                    array = (Object[]) object;
                 } else {
-                    String sValue = object.toString().substring(0, Math.min(object.toString().length(), 100)) + "...(length: " + len + ")";
-                    log.warn("Cannot store JSON representation of object type {}: {} (maxlength = " + MAX_LENGTH + ")", object.getClass().getName(), sValue);
-                    return "{}";
+                    array = ((Collection<?>) object).toArray(i -> new Object[((Collection<?>) object).size()]);
                 }
+                int originalSize = array.length;
+                int size = array.length;
+                while (len > MAX_LENGTH && array.length > 0) {
+                    array = Arrays.copyOfRange(array, 0, --size);
+                    ret = mapper.writer().writeValueAsString(array);
+                    len = ret.length();
+                }
+                if (size == 0) {
+                    log.warn("Cannot store JSON representation of object type {}: even first item in array already too large (maxlength = " + MAX_LENGTH + ")", object.getClass().getName());
+                    return "[]";
+                } else {
+                    log.warn("Truncated JSON representation of object type {}: {} -> {} ", object.getClass().getName(), originalSize, size);
+                }
+            } else {
+                String sValue = object.toString().substring(0, Math.min(object.toString().length(), 100)) + "...(length: " + len + ")";
+                log.warn("Cannot store JSON representation of object type {}: {} (maxlength = " + MAX_LENGTH + ")", object.getClass().getName(), sValue);
+                return "{}";
             }
-
-            return ret;
-        } catch (JsonProcessingException e) {
-            throw new RuntimeException(e);
         }
+
+        return ret;
     }
 
     @Override

@@ -4,7 +4,7 @@ import java.util.Arrays;
 
 import org.junit.jupiter.api.Test;
 
-import nl.vpro.test.util.jackson2.Jackson2TestUtil;
+import nl.vpro.test.util.jackson3.Jackson3TestUtil;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,7 +29,7 @@ class JsonBridgeTest {
             Location[] o = bridge.fromIndexedValue(string, null);
 
 
-            Jackson2TestUtil.roundTripAndSimilar(o, string);
+            Jackson3TestUtil.roundTripAndSimilar(o, string);
         }
     }
 
@@ -43,7 +43,7 @@ class JsonBridgeTest {
             LocationWithDurationField[] o = (LocationWithDurationField []) bridge.fromIndexedValue(string, null);
 
 
-            Jackson2TestUtil.roundTripAndSimilar(o, string);
+            Jackson3TestUtil.roundTripAndSimilar(o, string);
         }
     }
 

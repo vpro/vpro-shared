@@ -10,16 +10,23 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.*;
+import tools.jackson.databind.cfg.ConstructorDetector;
 import tools.jackson.databind.cfg.EnumFeature;
 import tools.jackson.databind.introspect.AnnotationIntrospectorPair;
+import tools.jackson.databind.introspect.DefaultAccessorNamingStrategy;
+import tools.jackson.databind.introspect.AnnotatedMember;
+import tools.jackson.databind.cfg.MapperConfig;
 import tools.jackson.databind.introspect.JacksonAnnotationIntrospector;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ser.FilterProvider;
 import tools.jackson.databind.ser.PropertyFilter;
 import tools.jackson.databind.ser.std.SimpleFilterProvider;
 import tools.jackson.module.jakarta.xmlbind.JakartaXmlBindAnnotationIntrospector;
 
+import java.io.Serial;
 import java.lang.reflect.InvocationTargetException;
 import java.net.http.HttpResponse;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -50,7 +57,7 @@ import static tools.jackson.databind.SerializationFeature.INDENT_OUTPUT;
 @Slf4j
 public class Jackson3Mapper {
 
-    private static final SimpleFilterProvider FILTER_PROVIDER = new SimpleFilterProvider();
+    private static final SimpleFilterProvider FILTER_PROVIDER = new LiveFilterProvider();
 
     public static final Jackson3Mapper INSTANCE = Jackson3Mapper.builder("instance").build();
     public static final Jackson3Mapper LENIENT = buildLenientInstance();
@@ -242,8 +249,22 @@ public class Jackson3Mapper {
     public static void configureMapper(Jackson3Mapper.Builder builder, Predicate<JacksonModule> filter) {
 
         builder.mapperBuilder.filterProvider(FILTER_PROVIDER);
+        // jackson 3 changed the defaults of these to true. Stay compatible with jackson 2 (and with clients): enums by name
+        builder.mapperBuilder.disable(EnumFeature.READ_ENUMS_USING_TO_STRING, EnumFeature.WRITE_ENUMS_USING_TO_STRING);
+        // jackson 3 knows the parameter names, and would then use a constructor with only implicit (not annotated) parameters
+        // as properties based creator, even if there is a default constructor. Jackson 2 (without the parameter names module) never did that.
+        builder.mapperBuilder.constructorDetector(ConstructorDetector.DEFAULT.withAllowImplicitWithDefaultConstructor(false));
+        // jackson 3 by default doesn't recognize accessors like get_Foo/set_Foo or getfoo, which jackson 2 did (and we use e.g. get_Relations/set_Relations a lot)
+        builder.mapperBuilder.accessorNaming(new DefaultAccessorNamingStrategy.Provider().withFirstCharAcceptance(true, true));
+        // some more defaults that changed in jackson 3, restored to how they were in jackson 2
+        builder.mapperBuilder.enable(MapperFeature.USE_GETTERS_AS_SETTERS); // e.g. getters returning a live collection, without a setter
+        builder.mapperBuilder.disable(MapperFeature.SORT_PROPERTIES_ALPHABETICALLY); // declaration order (unless @JsonPropertyOrder)
+        builder.mapperBuilder.disable(MapperFeature.FIX_FIELD_NAME_UPPER_CASE_PREFIX);
+        builder.mapperBuilder.enable(MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS);
+        builder.mapperBuilder.disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
+        builder.mapperBuilder.disable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
-        AnnotationIntrospector introspector = new AnnotationIntrospectorPair(
+        AnnotationIntrospector introspector = new XmlValueAwareIntrospectorPair(
             new JacksonAnnotationIntrospector(),
             new JakartaXmlBindAnnotationIntrospector(false)
         );
@@ -368,6 +389,27 @@ public class Jackson3Mapper {
 
 
 
+    /**
+     * In jackson 3 {@link JacksonAnnotationIntrospector#findImplicitPropertyName} returns the member's own name, so in a plain
+     * {@link AnnotationIntrospectorPair} the jaxb introspector is never asked, and an {@code @XmlValue} property would
+     * be named after its field (e.g. {@code text}) in stead of {@code value} (as it was in jackson 2).
+     * The jaxb introspector only gives an implicit name for {@code @XmlValue}, so let it go first for this.
+     */
+    static class XmlValueAwareIntrospectorPair extends AnnotationIntrospectorPair {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        XmlValueAwareIntrospectorPair(AnnotationIntrospector primary, AnnotationIntrospector secondary) {
+            super(primary, secondary);
+        }
+
+        @Override
+        public String findImplicitPropertyName(MapperConfig<?> config, AnnotatedMember member) {
+            String name = _secondary.findImplicitPropertyName(config, member);
+            return name != null ? name : _primary.findImplicitPropertyName(config, member);
+        }
+    }
+
     public static class Builder {
         private JsonMapper.Builder mapperBuilder = JsonMapper
             .builder();
@@ -385,6 +427,10 @@ public class Jackson3Mapper {
 
 
         public Jackson3Mapper build() {
+            // Make the views also the defaults of the mapper itself (like they were in jackson 2, where they were part of the mapper's config),
+            // so that users of #mapper() (e.g. the ObjectMapper based Jackson3TestUtil) get the same views as #writer() and #reader()
+            mapperBuilder.defaultSerializationView(serializationView == null ? Views.Normal.class : serializationView);
+            mapperBuilder.defaultDeserializationView(deserializationView == null ? Views.Normal.class : deserializationView);
             mapper(mapperBuilder.build());
             return _build();
         }
@@ -396,5 +442,22 @@ public class Jackson3Mapper {
 
 
     }
-}
 
+    /**
+     * Jackson 3 takes a {@link FilterProvider#snapshot() snapshot} of the filter provider when a mapper is built. Filters that are {@link #addFilter(String, PropertyFilter) added} later
+     * (e.g. in a static initializer of a domain class) would then not be seen by the mappers that already exist. This provider is its own snapshot, so they are.
+     */
+    private static class LiveFilterProvider extends SimpleFilterProvider {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
+        LiveFilterProvider() {
+            super(new ConcurrentHashMap<>());
+        }
+
+        @Override
+        public SimpleFilterProvider snapshot() {
+            return this;
+        }
+    }
+}
