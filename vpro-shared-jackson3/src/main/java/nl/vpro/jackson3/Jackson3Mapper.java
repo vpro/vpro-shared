@@ -262,6 +262,7 @@ public class Jackson3Mapper {
         builder.mapperBuilder.disable(MapperFeature.FIX_FIELD_NAME_UPPER_CASE_PREFIX);
         builder.mapperBuilder.enable(MapperFeature.ALLOW_FINAL_FIELDS_AS_MUTATORS);
         builder.mapperBuilder.disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES);
+        builder.mapperBuilder.disable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
         AnnotationIntrospector introspector = new XmlValueAwareIntrospectorPair(
             new JacksonAnnotationIntrospector(),
