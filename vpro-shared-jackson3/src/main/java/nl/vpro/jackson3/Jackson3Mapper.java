@@ -366,7 +366,7 @@ public class Jackson3Mapper {
 
     /**
      * Returns a reader for a sequence of values from one parser, without checking each value for trailing tokens.
-     * @since 6.1
+     * @since 6.0
      */
     public ObjectReader readerForSequence(Class<?> clazz) {
         return reader.forType(clazz).without(FAIL_ON_TRAILING_TOKENS);
