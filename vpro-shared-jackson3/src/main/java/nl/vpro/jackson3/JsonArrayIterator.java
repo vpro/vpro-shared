@@ -553,7 +553,7 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
         private final JsonNode json;
 
         /**
-         * @since 6.1
+         * @since 6.0
          */
         public ValueReadExceptionEvent(JsonNode json, DatabindException failure) {
             this.failure = failure;
@@ -567,7 +567,7 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
 
         /**
          * Returns the mapping failure, including failures that are not mismatched-input errors.
-         * @since 6.1
+         * @since 6.0
          */
         public DatabindException getFailure() {
             return failure;
