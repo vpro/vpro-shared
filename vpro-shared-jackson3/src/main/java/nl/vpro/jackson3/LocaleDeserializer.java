@@ -14,7 +14,10 @@ import java.util.Locale;
 public class LocaleDeserializer extends StdDeserializer<Locale>   {
 
 
-    protected LocaleDeserializer() {
+    /**
+     * @since 6.1
+     */
+    public LocaleDeserializer() {
         super(Locale.class);
     }
 

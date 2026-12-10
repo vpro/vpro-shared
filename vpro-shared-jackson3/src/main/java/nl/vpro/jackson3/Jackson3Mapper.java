@@ -54,7 +54,7 @@ public class Jackson3Mapper {
 
     private static final SimpleFilterProvider FILTER_PROVIDER = new LiveFilterProvider();
 
-    public static final Jackson3Mapper INSTANCE = Jackson3Mapper.builder("instance").build();
+    public static final Jackson3Mapper INSTANCE = Jackson3Mapper.builder("instance").forward().build();
     public static final Jackson3Mapper LENIENT = buildLenientInstance();
     public static final Jackson3Mapper STRICT = buildStrictInstance();
     public static final Jackson3Mapper PRETTY_STRICT = buildPrettyStrictInstance();
@@ -139,6 +139,7 @@ public class Jackson3Mapper {
             .builder("pretty")
             .configure(b -> {
                 lenient(b);
+                b.disable(EnumFeature.READ_UNKNOWN_ENUM_VALUES_AS_NULL);
                 b.enable(INDENT_OUTPUT);
             });
         return pretty.build();
@@ -361,6 +362,14 @@ public class Jackson3Mapper {
     }
     public ObjectReader readerFor(Class<?> clazz) {
         return reader.forType(clazz);
+    }
+
+    /**
+     * Returns a reader for a sequence of values from one parser, without checking each value for trailing tokens.
+     * @since 6.1
+     */
+    public ObjectReader readerForSequence(Class<?> clazz) {
+        return reader.forType(clazz).without(FAIL_ON_TRAILING_TOKENS);
     }
 
     public Builder rebuild() {

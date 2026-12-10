@@ -3,12 +3,20 @@ package nl.vpro.elasticsearchclient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
+import org.apache.http.entity.ContentType;
+import org.apache.http.nio.entity.NStringEntity;
+import org.elasticsearch.client.Request;
+import org.elasticsearch.client.Response;
+import org.elasticsearch.client.RestClient;
 import org.junit.jupiter.api.Test;
 
 import nl.vpro.jackson3.Jackson3Mapper;
+import nl.vpro.logging.simple.SimpleLogger;
 import org.meeuw.time.TimeUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
 /**
  * @author Michiel Meeuwissen
@@ -38,6 +46,31 @@ class IndexHelperTest {
             """;
         Duration duration = IndexHelper.getRefreshInterval(Jackson3Mapper.getInstance().reader().readTree(settings));
         assertThat(duration).isEqualTo(Duration.ofSeconds(31));
+    }
+
+    @Test
+    void malformedJsonResponseReturnsNull() {
+        Response response = response("{malformed");
+
+        assertThat(IndexHelper.read(mock(SimpleLogger.class), response, tools.jackson.databind.node.ObjectNode.class)).isNull();
+    }
+
+    @Test
+    void malformedHealthJsonIsRetried() throws Exception {
+        RestClient client = mock(RestClient.class);
+        Response malformed = response("{malformed");
+        Response healthy = response("{\"status\":\"green\"}");
+        when(client.performRequest(any(Request.class))).thenReturn(malformed, healthy, healthy);
+
+        IndexHelper.waitForHealth(client, mock(SimpleLogger.class), Duration.ofSeconds(10));
+
+        verify(client, atLeast(3)).performRequest(any(Request.class));
+    }
+
+    private static Response response(String body) {
+        Response response = mock(Response.class);
+        when(response.getEntity()).thenReturn(new NStringEntity(body, ContentType.APPLICATION_JSON));
+        return response;
     }
 }
 

@@ -1,5 +1,14 @@
 == Release to maven central
 
+=== 6.0 migration checks
+
+Before releasing or backporting 6.0, verify the following consumer-dependent compatibility items:
+
+* The Prometheus client-abort fix on `main` must also be applied to `REL-6.0-SNAPSHOT` before that branch is released.
+* Applications using Jackson 2 databind-specific `@JsonSerialize` or `@JsonDeserialize` annotations must migrate those models to annotations supported by Jackson 3 and validate the shape of existing persisted or indexed JSON.
+* OpenAPI generation still uses a Jackson 2 mapper; models relying on Jackson 3-specific annotations need their generated schemas checked, and may require a compatible OpenAPI/Jackson 3 integration.
+* Recompile consumers of Jackson-facing APIs for 6.0 and validate any stored Elasticsearch projections; this release changes Jackson types and some accessor APIs.
+
 === Normally
 
 * https://github.com/vpro/vpro-shared/actions/workflows/branch.yml[Create release branch]
