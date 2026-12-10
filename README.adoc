@@ -49,6 +49,8 @@ If a module receives very few, if any, updates, it may be moved to link:archived
 
 == Version history
 
+NOTE: (minor) versions may sometimes only be published to link:https://github.com/orgs/vpro/packages?repo_name=vpro-shared[github packages]
+
 
 |===
 |Major |remarks |
