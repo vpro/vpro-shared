@@ -178,15 +178,18 @@ class Jackson3MapperTest {
 
         String json = Jackson3Mapper.INSTANCE.writer().writeValueAsString(value);
         assertThat(json).isEqualTo("{\"forward\":\"included\"}");
-        assertThat(Jackson3Mapper.INSTANCE.readerFor(ForwardValue.class).readValue(json).forward).isEqualTo("included");
+        ForwardValue result = Jackson3Mapper.INSTANCE.readerFor(ForwardValue.class).readValue(json);
+        assertThat(result.forward).isEqualTo("included");
     }
 
     @Test
     void sequenceReaderAllowsFollowingRootValues() throws JacksonException {
         try (JsonParser parser = Jackson3Mapper.INSTANCE.mapper().createParser("1 2")) {
             var reader = Jackson3Mapper.INSTANCE.readerForSequence(Integer.class);
-            assertThat(reader.readValue(parser)).isEqualTo(1);
-            assertThat(reader.readValue(parser)).isEqualTo(2);
+            Integer first = reader.readValue(parser);
+            Integer second = reader.readValue(parser);
+            assertThat(first).isEqualTo(1);
+            assertThat(second).isEqualTo(2);
         }
     }
 

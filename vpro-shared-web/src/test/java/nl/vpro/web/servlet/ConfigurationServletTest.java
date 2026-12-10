@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ConfigurationServletTest {
 
     @Test
-    void test() throws IOException {
+    void serializesStringAndScalarConfigurationValues() throws IOException {
         ConfigurationServlet configurationServlet = new ConfigurationServlet();
         ByteArrayOutputStream bout = new ByteArrayOutputStream();
         Map<String, Object> props = new HashMap<>();
@@ -31,7 +31,11 @@ class ConfigurationServletTest {
 
         bout = new ByteArrayOutputStream();
         configurationServlet.write("bla", bout, new HashMap<>(), props);
-        assertThat(bout.toString()).isEqualTo("var bla = {\"configuration\":{\"a\":\"b\",\"number\":3,\"enabled\":true,\"missing\":null}};");
+        String output = bout.toString();
+        String prefix = "var bla = ";
+        assertThat(output).startsWith(prefix).endsWith(";");
+        assertThatJson(output.substring(prefix.length(), output.length() - 1))
+            .isSimilarTo("{\"configuration\":{\"a\":\"b\",\"number\":3,\"enabled\":true,\"missing\":null}}");
 
 
     }
