@@ -53,7 +53,7 @@
     <httpcomponentscore.version>4.4.16</httpcomponentscore.version>
 
     <hibernate.version>7.4.18.Final</hibernate.version>
-    <hibernate.search.version>8.4.1.Final</hibernate.search.version>
+    <hibernate.search.version>8.4.2.Final</hibernate.search.version>
     <hibernate.validator.version>9.2.0.Final</hibernate.validator.version>
 
     <!-- jakarta versions -->
@@ -79,7 +79,7 @@
     <lucene.elasticsearch7.version>8.8.2</lucene.elasticsearch7.version>
 
     <micrometer.version>1.18.0</micrometer.version>
-    <flyway.version>13.13.0</flyway.version>
+    <flyway.version>13.14.0</flyway.version>
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <EXTRA_TEST_OPTS>--add-opens java.base/java.lang=ALL-UNNAMED</EXTRA_TEST_OPTS>
