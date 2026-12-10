@@ -548,13 +548,12 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
 
         final DatabindException failure;
 
-        @Getter(lombok.AccessLevel.NONE)
         final tools.jackson.databind.exc.MismatchedInputException exception;
 
         private final JsonNode json;
 
         /**
-         * @since 6.1
+         * @since 6.0
          */
         public ValueReadExceptionEvent(JsonNode json, DatabindException failure) {
             this.failure = failure;
@@ -568,7 +567,7 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
 
         /**
          * Returns the mapping failure, including failures that are not mismatched-input errors.
-         * @since 6.1
+         * @since 6.0
          */
         public DatabindException getFailure() {
             return failure;

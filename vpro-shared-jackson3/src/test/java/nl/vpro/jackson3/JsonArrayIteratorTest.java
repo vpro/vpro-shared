@@ -286,11 +286,9 @@ class JsonArrayIteratorTest {
         assertThat(ConstructorFailsOnce.calls).hasValue(2);
     }
 
-    /** @since 6.1 */
     public static class ConstructorFailsOnce {
         static final AtomicInteger calls = new AtomicInteger();
 
-        /** @since 6.1 */
         public ConstructorFailsOnce() {
             if (calls.getAndIncrement() == 0) {
                 throw new IllegalStateException("first construction fails");
