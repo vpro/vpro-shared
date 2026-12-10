@@ -55,11 +55,11 @@ If a module receives very few, if any, updates, it may be moved to link:archived
 
 | 6.x >
 | java 21 (released in sep. 2023), spring 7, hibernate 7, all json produced by jackson 3. Java 21 is required on `main` since June 2026.
-| 2026?
+| december 2026
 
 | 5.21
 | Asynchronous request metering, improved logging assertions and capture, and Elasticsearch fixes; web and Elasticsearch modules are built again
-| December 2026 (planned)
+| December 2026 
 
 | 5.20
 | Java 27 compatibility, fewer modules built and released, native-memory monitoring and configurable publishing
