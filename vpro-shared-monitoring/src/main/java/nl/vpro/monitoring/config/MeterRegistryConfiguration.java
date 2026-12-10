@@ -1,6 +1,7 @@
 package nl.vpro.monitoring.config;
 
 import io.micrometer.core.instrument.*;
+import io.micrometer.core.instrument.binder.MeterBinder;
 import io.micrometer.core.instrument.binder.cache.JCacheMetrics;
 import io.micrometer.core.instrument.binder.db.PostgreSQLDatabaseMetrics;
 import io.micrometer.core.instrument.binder.jvm.*;
@@ -192,6 +193,9 @@ public class MeterRegistryConfiguration {
         }
         if (monitoringProperties.isMeterJvmThread()) {
             new JvmThreadMetrics().bindTo(registry);
+        }
+        if (monitoringProperties.isMeterJvmVirtualThreads()) {
+            bindVirtualThreadMetrics(registry);
         }
 
 
@@ -439,5 +443,24 @@ public class MeterRegistryConfiguration {
                     return null;
                 }
             });
+    }
+
+    /**
+     * {@code micrometer-java21} is compiled for java 21, and this module for java 17, so it is instantiated reflectively, and only when running on java 21+.
+     */
+    private void bindVirtualThreadMetrics(MeterRegistry registry) {
+        if (Runtime.version().feature() < 21) {
+            log.debug("Not metering virtual threads, since running on java {}", Runtime.version());
+            return;
+        }
+        try {
+            Object metrics = Class.forName("io.micrometer.java21.instrument.binder.jdk.VirtualThreadMetrics")
+                .getConstructor()
+                .newInstance();
+            ((MeterBinder) metrics).bindTo(registry);
+            closables.add((AutoCloseable) metrics);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            log.warn("Could not meter virtual threads: {} {}", e.getClass().getName(), e.getMessage());
+        }
     }
 }

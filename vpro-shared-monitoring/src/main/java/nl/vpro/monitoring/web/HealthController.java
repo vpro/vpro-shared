@@ -9,6 +9,7 @@ import com.sun.management.HotSpotDiagnosticMXBean;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.management.ThreadInfo;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -135,13 +136,16 @@ public class HealthController {
                                 }
                                 // The above does not include virtual threads. If e.g. all carrier threads are occupied, that's exactly what's needed.
                                 // This dump includes all threads (also virtual ones, grouped by their executor), with complete stack traces, but no lock information.
-                                final Path allThreadsFile = Path.of(monitoringProperties.getDataDir(), "threads-" + now.toString().replace(':', '-') + "-all.json").toAbsolutePath();
-                                try {
-                                    ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class)
-                                        .dumpThreads(allThreadsFile.toString(), HotSpotDiagnosticMXBean.ThreadDumpFormat.JSON);
-                                    log.info("Dumped all threads, including virtual ones, to {}", allThreadsFile);
-                                } catch (IOException | RuntimeException e) {
-                                    log.warn("Could not dump all threads to {}: {}", allThreadsFile, e.getMessage(), e);
+                                // HotSpotDiagnosticMXBean#dumpThreads is only available since java 21, and this is compiled for java 17, so it's called reflectively.
+                                if (Runtime.version().feature() >= 21) {
+                                    final Path allThreadsFile = Path.of(monitoringProperties.getDataDir(), "threads-" + now.toString().replace(':', '-') + "-all.json").toAbsolutePath();
+                                    try {
+                                        dumpAllThreadsAsJson(allThreadsFile);
+                                        log.info("Dumped all threads, including virtual ones, to {}", allThreadsFile);
+                                    } catch (ReflectiveOperationException | RuntimeException e) {
+                                        final Throwable cause = e instanceof InvocationTargetException ite && ite.getCause() != null ? ite.getCause() : e;
+                                        log.warn("Could not dump all threads to {}: {}", allThreadsFile, cause.getMessage(), cause);
+                                    }
                                 }
 
                             }, "Dumping threads").start();
@@ -192,5 +196,17 @@ public class HealthController {
             this.code = code;
             this.message = message;
         }
+    }
+
+    /**
+     * Calls {@code HotSpotDiagnosticMXBean#dumpThreads(String, HotSpotDiagnosticMXBean.ThreadDumpFormat.JSON)}, which exists since java 21 only.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void dumpAllThreadsAsJson(Path file) throws ReflectiveOperationException {
+        final Class<? extends Enum> formatClass = (Class<? extends Enum>) Class.forName("com.sun.management.HotSpotDiagnosticMXBean$ThreadDumpFormat");
+        final Object json = Enum.valueOf(formatClass, "JSON");
+        HotSpotDiagnosticMXBean.class
+            .getMethod("dumpThreads", String.class, formatClass)
+            .invoke(ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class), file.toString(), json);
     }
 }
