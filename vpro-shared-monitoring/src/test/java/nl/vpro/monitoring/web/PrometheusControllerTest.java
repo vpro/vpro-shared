@@ -3,6 +3,7 @@ package nl.vpro.monitoring.web;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 
 import java.io.IOException;
+import java.io.OutputStream;
 
 import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.FilterChain;
@@ -26,6 +27,7 @@ import nl.vpro.monitoring.domain.Health;
 import nl.vpro.monitoring.endpoints.ManageFilter;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @ExtendWith(SpringExtension.class)
 @WebAppConfiguration
@@ -114,5 +116,42 @@ class PrometheusControllerTest {
 
         Mockito.verify(outputStream, Mockito.atLeastOnce()).flush();
         Mockito.verify(outputStream, Mockito.never()).close();
+    }
+
+    @Test
+    void handlesClientAbortWithNullMessage() throws IOException {
+        PrometheusController controller = controllerFailingWith(new ClientAbortException());
+
+        assertThat(controller.scrape(Mockito.mock(OutputStream.class))).isNotNull();
+    }
+
+    @Test
+    void propagatesIOExceptionWithNullMessage() throws IOException {
+        IOException exception = new IOException((String) null);
+        PrometheusController controller = controllerFailingWith(exception);
+
+        assertThatThrownBy(() -> controller.scrape(Mockito.mock(OutputStream.class)))
+            .isSameAs(exception);
+    }
+
+    @Test
+    void propagatesIOExceptionWhoseMessageContainsAborted() throws IOException {
+        IOException exception = new IOException("operation aborted unexpectedly");
+        PrometheusController controller = controllerFailingWith(exception);
+
+        assertThatThrownBy(() -> controller.scrape(Mockito.mock(OutputStream.class)))
+            .isSameAs(exception);
+    }
+
+    private PrometheusController controllerFailingWith(IOException exception) throws IOException {
+        PrometheusMeterRegistry registry = Mockito.mock(PrometheusMeterRegistry.class);
+        Mockito.doThrow(exception).when(registry).scrape(Mockito.any(OutputStream.class));
+        return new PrometheusController(() -> registry, new MonitoringProperties());
+    }
+
+    private static class ClientAbortException extends IOException {
+        private ClientAbortException() {
+            super((String) null);
+        }
     }
 }

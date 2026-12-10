@@ -95,8 +95,9 @@ public class PrometheusController {
             writer.write("# No prometheus registry available. Please use %s or %s (or some other way) to register a PrometheusRegistry in your spring application context\n".formatted(EnableMonitoring.class, MeterRegistryConfiguration.class).getBytes());
             writer.flush();
             return Duration.ZERO;
-        } catch (IOException clientAbortException) {
-            if (clientAbortException.getMessage().contains("aborted")) {
+        } catch (IOException exception) {
+            if (!"ClientAbortException".equals(exception.getClass().getSimpleName())) {
+                throw exception;
             }
             Duration duration  = Duration.ofNanos(System.nanoTime() - start);
             log.info("Client aborted connection while scraping Prometheus metrics (after {})", duration);
