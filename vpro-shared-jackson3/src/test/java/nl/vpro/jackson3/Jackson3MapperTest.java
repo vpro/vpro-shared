@@ -61,7 +61,6 @@ class Jackson3MapperTest {
         }
     }
 
-    /** @since 6.1 */
     public static class ForwardValue {
         @JsonView(Views.Forward.class)
         public String forward;

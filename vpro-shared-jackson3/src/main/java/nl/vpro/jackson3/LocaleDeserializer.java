@@ -15,7 +15,7 @@ public class LocaleDeserializer extends StdDeserializer<Locale>   {
 
 
     /**
-     * @since 6.1
+     * @since 6.0
      */
     public LocaleDeserializer() {
         super(Locale.class);
