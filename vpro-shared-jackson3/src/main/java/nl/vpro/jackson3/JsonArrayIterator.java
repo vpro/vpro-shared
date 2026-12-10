@@ -548,7 +548,6 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
 
         final DatabindException failure;
 
-        @Getter(lombok.AccessLevel.NONE)
         final tools.jackson.databind.exc.MismatchedInputException exception;
 
         private final JsonNode json;

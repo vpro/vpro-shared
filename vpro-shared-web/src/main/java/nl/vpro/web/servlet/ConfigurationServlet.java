@@ -4,6 +4,8 @@ import tools.jackson.core.*;
 import tools.jackson.core.json.JsonFactory;
 
 import java.io.*;
+import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
@@ -144,8 +146,7 @@ public class ConfigurationServlet extends HttpServlet {
             w.writeName("configuration");
             w.writeStartObject();
             for (Map.Entry<String, Object> prop : props.entrySet()) {
-                w.writeName(prop.getKey());
-                nl.vpro.jackson3.Jackson3Mapper.INSTANCE.writer().writeValue(w, prop.getValue());
+                writeProperty(w, prop.getKey(), prop.getValue());
             }
             w.writeEndObject();
             w.writeEndObject();
@@ -156,6 +157,34 @@ public class ConfigurationServlet extends HttpServlet {
         }
 
 
+    }
+
+    private static void writeProperty(JsonGenerator generator, String name, Object value) {
+        if (value == null) {
+            generator.writeNullProperty(name);
+        } else if (value instanceof String string) {
+            generator.writeStringProperty(name, string);
+        } else if (value instanceof Boolean bool) {
+            generator.writeBooleanProperty(name, bool);
+        } else if (value instanceof Number number) {
+            if (number instanceof BigDecimal decimal) {
+                generator.writeNumberProperty(name, decimal);
+            } else if (number instanceof BigInteger integer) {
+                generator.writeNumberProperty(name, integer);
+            } else if (number instanceof Byte || number instanceof Short || number instanceof Integer) {
+                generator.writeNumberProperty(name, number.intValue());
+            } else if (number instanceof Long) {
+                generator.writeNumberProperty(name, number.longValue());
+            } else if (number instanceof Float) {
+                generator.writeNumberProperty(name, number.floatValue());
+            } else if (number instanceof Double) {
+                generator.writeNumberProperty(name, number.doubleValue());
+            } else {
+                generator.writeNumberProperty(name, new BigDecimal(number.toString()));
+            }
+        } else {
+            throw new IllegalArgumentException("Unsupported configuration value type for %s: %s".formatted(name, value.getClass()));
+        }
     }
 
 
