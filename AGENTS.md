@@ -12,6 +12,12 @@
   whenever you actually want tests to run, pass `-DskipTests=false -Dmaven.test.skip=false`
   explicitly, to override any such personal default — otherwise they silently don't run at all,
   and you'll wrongly read that as a pass.
+- Run tests focused on the module you changed, not the whole reactor: `-am` also runs the tests of
+  every upstream module. Install the upstream modules without tests first, then test only the
+  module itself:
+  `mvn -q -pl <module> -am install -DskipTests=true` followed by
+  `mvn -pl <module> verify -DskipTests=false -Dmaven.test.skip=false` (add `-Dtest=SomeTest` to
+  narrow it further).
 - Use AssertJ (`assertThat(...).isEqualTo(...)`)
 - Test classes and their methods (including `@Test`, `@BeforeEach`, etc.) are package-scoped, not
   `public`, unless something outside the package needs them (e.g. an abstract base class extended
