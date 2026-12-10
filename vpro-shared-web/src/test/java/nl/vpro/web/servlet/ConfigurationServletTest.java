@@ -23,12 +23,15 @@ class ConfigurationServletTest {
         ByteArrayOutputStream bout = new ByteArrayOutputStream();
         Map<String, Object> props = new HashMap<>();
         props.put("a", "b");
+        props.put("number", 3);
+        props.put("enabled", true);
+        props.put("missing", null);
         configurationServlet.write(null, bout, new HashMap<>(), props);
-        assertThatJson(bout.toString()).isSimilarTo("{\"configuration\":{\"a\":\"b\"}}");
+        assertThatJson(bout.toString()).isSimilarTo("{\"configuration\":{\"a\":\"b\",\"number\":3,\"enabled\":true,\"missing\":null}}");
 
         bout = new ByteArrayOutputStream();
         configurationServlet.write("bla", bout, new HashMap<>(), props);
-        assertThat(bout.toString()).isEqualTo("var bla = {\"configuration\":{\"a\":\"b\"}};");
+        assertThat(bout.toString()).isEqualTo("var bla = {\"configuration\":{\"a\":\"b\",\"number\":3,\"enabled\":true,\"missing\":null}};");
 
 
     }

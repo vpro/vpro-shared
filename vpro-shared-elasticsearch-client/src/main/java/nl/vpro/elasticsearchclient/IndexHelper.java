@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
 import lombok.SneakyThrows;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ArrayNode;
@@ -929,7 +930,7 @@ public class IndexHelper implements IndexHelperInterface<RestClient>, AutoClosea
                 EntityUtils.consumeQuietly(entity);
             }
 
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             log.error(e.getMessage(), e);
             return null;
         }
@@ -1697,6 +1698,9 @@ public class IndexHelper implements IndexHelperInterface<RestClient>, AutoClosea
                 } else {
                     log.warn("Not green? Trying again. ({})", status);
                 }
+                sleepSeconds(2);
+            } catch (JacksonException e) {
+                log.info("For {}: {} {}", client, client.getClass(), e.getMessage());
                 sleepSeconds(2);
             } catch (RuntimeException ee) {
                 throw ee;

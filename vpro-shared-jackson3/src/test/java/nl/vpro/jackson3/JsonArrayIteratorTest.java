@@ -8,6 +8,7 @@ import tools.jackson.databind.exc.MismatchedInputException;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
@@ -269,6 +270,31 @@ class JsonArrayIteratorTest {
             assertThatThrownBy(i::next)
                 .isInstanceOf(RuntimeException.class);
             assertThat(callback[0]).isEqualTo("called");
+        }
+    }
+
+    @Test
+    void skipsConstructorMappingFailures() {
+        ConstructorFailsOnce.calls.set(0);
+        try (JsonArrayIterator<ConstructorFailsOnce> iterator = JsonArrayIterator.builder(ConstructorFailsOnce.class)
+            .inputStream(new ByteArrayInputStream("[{},{}]".getBytes(StandardCharsets.UTF_8)))
+            .build()) {
+            assertThat(iterator.hasNext()).isTrue();
+            assertThat(iterator.next()).isNotNull();
+            assertThat(iterator.hasNext()).isFalse();
+        }
+        assertThat(ConstructorFailsOnce.calls).hasValue(2);
+    }
+
+    /** @since 6.1 */
+    public static class ConstructorFailsOnce {
+        static final AtomicInteger calls = new AtomicInteger();
+
+        /** @since 6.1 */
+        public ConstructorFailsOnce() {
+            if (calls.getAndIncrement() == 0) {
+                throw new IllegalStateException("first construction fails");
+            }
         }
     }
     @Test

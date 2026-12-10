@@ -22,6 +22,7 @@ public class ScrollableResultsIterator<T> implements CloseableIterator<T> {
 
     private Boolean hasNext = null;
     private T next;
+    private boolean closed;
 
     public ScrollableResultsIterator(ScrollableResults<T> r, Function<ScrollableResults<T>, T> adapter) {
         scrollableResults = r;
@@ -48,23 +49,29 @@ public class ScrollableResultsIterator<T> implements CloseableIterator<T> {
 
     protected void findNext() {
         if (hasNext == null) {
-            hasNext = scrollableResults.next();
-            while (hasNext) {
-                try {
+            try {
+                hasNext = scrollableResults.next();
+                if (hasNext) {
                     next = adapter.apply(scrollableResults);
-                    break;
-                } catch (Exception e) {
-                    // skip this row, and try the next one
-                    log.warn(e.getMessage(), e);
-                    hasNext = scrollableResults.next();
                 }
-            }
-            if (!hasNext) {
+                if (!hasNext) {
+                    try {
+                        close();
+                    } catch (Exception e) {
+                        log.error(e.getMessage(), e);
+                    }
+                }
+            } catch (RuntimeException | Error failure) {
+                hasNext = false;
+                next = null;
                 try {
                     close();
-                } catch (Exception e) {
-                    log.error(e.getMessage(), e);
+                } catch (RuntimeException | Error closeFailure) {
+                    if (failure != closeFailure) {
+                        failure.addSuppressed(closeFailure);
+                    }
                 }
+                throw failure;
             }
         }
     }
@@ -72,7 +79,10 @@ public class ScrollableResultsIterator<T> implements CloseableIterator<T> {
 
     @Override
     public void close()  {
-        this.scrollableResults.close();
+        if (!closed) {
+            closed = true;
+            this.scrollableResults.close();
+        }
     }
 
     @Override

@@ -1,6 +1,7 @@
 package nl.vpro.jackson3;
 
 import lombok.extern.log4j.Log4j2;
+import tools.jackson.core.JsonParser;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.annotation.JsonDeserialize;
@@ -19,6 +20,7 @@ import jakarta.xml.bind.annotation.*;
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonView;
 
 import nl.vpro.jackson.Views;
 
@@ -57,6 +59,12 @@ class Jackson3MapperTest {
         public B deserialize(tools.jackson.core.JsonParser p, tools.jackson.databind.DeserializationContext ctxt) throws JacksonException {
             return new B();
         }
+    }
+
+    /** @since 6.1 */
+    public static class ForwardValue {
+        @JsonView(Views.Forward.class)
+        public String forward;
     }
 
     /**
@@ -155,6 +163,42 @@ class Jackson3MapperTest {
     void readUnknownEnumValueLenient() {
         A a = Jackson3Mapper.LENIENT.readerFor(A.class).readValue("{'enumValue': 'c'}");
         assertThat(a.enumValue).isNull();
+    }
+
+    @Test
+    void prettyMapperRejectsUnknownEnumValues() {
+        assertThatThrownBy(() -> Jackson3Mapper.PRETTY.readerFor(A.class).readValue("{'enumValue': 'c'}"))
+            .isInstanceOf(InvalidFormatException.class);
+    }
+
+    @Test
+    void defaultMapperUsesForwardView() {
+        ForwardValue value = new ForwardValue();
+        value.forward = "included";
+
+        String json = Jackson3Mapper.INSTANCE.writer().writeValueAsString(value);
+        assertThat(json).isEqualTo("{\"forward\":\"included\"}");
+        assertThat(Jackson3Mapper.INSTANCE.readerFor(ForwardValue.class).readValue(json).forward).isEqualTo("included");
+    }
+
+    @Test
+    void sequenceReaderAllowsFollowingRootValues() throws JacksonException {
+        try (JsonParser parser = Jackson3Mapper.INSTANCE.mapper().createParser("1 2")) {
+            var reader = Jackson3Mapper.INSTANCE.readerForSequence(Integer.class);
+            assertThat(reader.readValue(parser)).isEqualTo(1);
+            assertThat(reader.readValue(parser)).isEqualTo(2);
+        }
+    }
+
+    @Test
+    void defaultReaderStillRejectsTrailingTokens() {
+        assertThatThrownBy(() -> Jackson3Mapper.INSTANCE.readerFor(Integer.class).readValue("1 2"))
+            .isInstanceOf(JacksonException.class);
+    }
+
+    @Test
+    void localeDeserializerHasPublicConstructor() throws NoSuchMethodException {
+        assertThat(LocaleDeserializer.class.getConstructor()).isNotNull();
     }
 
     @Test

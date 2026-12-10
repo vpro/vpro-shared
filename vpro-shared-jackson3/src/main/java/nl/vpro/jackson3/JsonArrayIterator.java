@@ -7,9 +7,9 @@ import lombok.Setter;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 import tools.jackson.core.*;
+import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectReader;
-import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.node.NullNode;
 
 import java.io.InputStream;
@@ -266,7 +266,7 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
                         event(() -> new NextEvent(next));
                         hasNext = true;
                         break;
-                    } catch (MismatchedInputException jme) {
+                    } catch (DatabindException jme) {
                         foundNulls++;
                         boolean accepted = eventListener != null && eventListener.conditionalAccept(new ValueReadExceptionEvent(tree, jme));
                         if (! accepted) {
@@ -546,13 +546,32 @@ public class JsonArrayIterator<T> extends UnmodifiableIterator<T>
     @Data
     public class ValueReadExceptionEvent extends Event {
 
-        final MismatchedInputException exception;
+        final DatabindException failure;
+
+        @Getter(lombok.AccessLevel.NONE)
+        final tools.jackson.databind.exc.MismatchedInputException exception;
 
         private final JsonNode json;
 
-        public ValueReadExceptionEvent(JsonNode json, MismatchedInputException exception) {
-            this.exception = exception;
+        /**
+         * @since 6.1
+         */
+        public ValueReadExceptionEvent(JsonNode json, DatabindException failure) {
+            this.failure = failure;
+            this.exception = failure instanceof tools.jackson.databind.exc.MismatchedInputException mismatch ? mismatch : null;
             this.json = json;
+        }
+
+        public ValueReadExceptionEvent(JsonNode json, tools.jackson.databind.exc.MismatchedInputException exception) {
+            this(json, (DatabindException) exception);
+        }
+
+        /**
+         * Returns the mapping failure, including failures that are not mismatched-input errors.
+         * @since 6.1
+         */
+        public DatabindException getFailure() {
+            return failure;
         }
     }
 

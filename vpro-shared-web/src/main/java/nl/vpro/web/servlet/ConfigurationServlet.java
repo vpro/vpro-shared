@@ -113,7 +113,7 @@ public class ConfigurationServlet extends HttpServlet {
         Map<String, Object> props = getProperties(req);
 
         if(getLastModified(req) == -1) {
-            resp.setDateHeader("Expires", System.currentTimeMillis() + Integer.parseInt((String)props.get("MaxAge")) * 1000L);
+            resp.setDateHeader("Expires", System.currentTimeMillis() + Integer.parseInt(String.valueOf(props.get("MaxAge"))) * 1000L);
         } else {
             resp.setHeader("Cache-Control", "max-age=" + props.get("MaxAge") + ", must-revalidate, public");
         }
@@ -144,7 +144,8 @@ public class ConfigurationServlet extends HttpServlet {
             w.writeName("configuration");
             w.writeStartObject();
             for (Map.Entry<String, Object> prop : props.entrySet()) {
-                w.writeStringProperty(prop.getKey(), (String) prop.getValue());
+                w.writeName(prop.getKey());
+                nl.vpro.jackson3.Jackson3Mapper.INSTANCE.writer().writeValue(w, prop.getValue());
             }
             w.writeEndObject();
             w.writeEndObject();
