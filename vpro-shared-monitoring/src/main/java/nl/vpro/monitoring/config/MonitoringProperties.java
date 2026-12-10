@@ -65,6 +65,14 @@ public class MonitoringProperties implements Serializable {
     private boolean meterJvmThread;
 
     /**
+     * Virtual thread metrics ({@code jvm.threads.virtual.pinned}, {@code jvm.threads.virtual.submit.failed}), based
+     * on JFR event streaming.
+     * @since 6.0
+     */
+    @Value("${monitoring.jvm.virtualthreads.enabled:true}")
+    private boolean meterJvmVirtualThreads;
+
+    /**
      * Exposes the JVM's Native Memory Tracking summary as metrics (categories like Thread, Code, Metaspace).
      * Only produces data when the JVM was actually started with {@code -XX:NativeMemoryTracking=summary} (or
      * {@code detail}); harmless no-op otherwise.

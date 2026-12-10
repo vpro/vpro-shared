@@ -4,6 +4,7 @@ import io.micrometer.core.instrument.*;
 import io.micrometer.core.instrument.binder.cache.JCacheMetrics;
 import io.micrometer.core.instrument.binder.db.PostgreSQLDatabaseMetrics;
 import io.micrometer.core.instrument.binder.jvm.*;
+import io.micrometer.java21.instrument.binder.jdk.VirtualThreadMetrics;
 import io.micrometer.core.instrument.binder.logging.Log4j2Metrics;
 import io.micrometer.core.instrument.binder.system.*;
 import io.micrometer.core.instrument.binder.system.DiskSpaceMetrics;
@@ -190,6 +191,11 @@ public class MeterRegistryConfiguration {
         }
         if (monitoringProperties.isMeterJvmThread()) {
             new JvmThreadMetrics().bindTo(registry);
+        }
+        if (monitoringProperties.isMeterJvmVirtualThreads()) {
+            VirtualThreadMetrics metrics = new VirtualThreadMetrics();
+            metrics.bindTo(registry);
+            closables.add(metrics);
         }
 
 

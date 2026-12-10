@@ -20,6 +20,10 @@
       <groupId>io.micrometer</groupId>
       <artifactId>micrometer-registry-prometheus</artifactId>
     </dependency>
+    <dependency>
+      <groupId>io.micrometer</groupId>
+      <artifactId>micrometer-java21</artifactId>
+    </dependency>
 
     <!-- endpoint is implemented with spring mvc -->
     <dependency>
