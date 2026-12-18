@@ -17,8 +17,8 @@
     <skipITs>true</skipITs>
     <java.version>21</java.version>
 
-    <spring.version>7.1.0</spring.version>
-    <spring-security.version>7.2.0</spring-security.version>
+    <spring.version>7.1.1</spring.version>
+    <spring-security.version>7.2.1</spring-security.version>
 
     <jackson-annotations.version>2.23</jackson-annotations.version>
     <jackson3.version>3.3.1</jackson3.version>
@@ -78,8 +78,8 @@
     <elasticsearch7.version>7.13.4</elasticsearch7.version>
     <lucene.elasticsearch7.version>8.8.2</lucene.elasticsearch7.version>
 
-    <micrometer.version>1.18.0</micrometer.version>
-    <flyway.version>13.14.0</flyway.version>
+    <micrometer.version>1.18.1</micrometer.version>
+    <flyway.version>13.15.0</flyway.version>
     <testcontainers.version>2.0.5</testcontainers.version>
 
     <EXTRA_TEST_OPTS>--add-opens java.base/java.lang=ALL-UNNAMED</EXTRA_TEST_OPTS>
@@ -696,7 +696,7 @@
       <dependency>
         <groupId>org.wiremock</groupId>
         <artifactId>wiremock</artifactId>
-        <version>3.13.2</version>
+        <version>3.13.3</version>
         <scope>test</scope>
       </dependency>
       <dependency>
