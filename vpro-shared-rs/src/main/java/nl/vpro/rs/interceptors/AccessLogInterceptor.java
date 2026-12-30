@@ -45,7 +45,7 @@ public class AccessLogInterceptor implements ContainerRequestFilter {
 
     private Pattern forUser = null;
 
-    private Pattern forContentType = Pattern.compile("^application/(xml|json)");
+    private Pattern forContentType = Pattern.compile("^application/(xml|json)\\s*(;.*)?$"); // possibly with parameters, like ;charset=UTF-8
 
     private int truncateAfter = 2048;
 
